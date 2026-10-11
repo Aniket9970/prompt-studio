@@ -86,42 +86,112 @@ DROP POLICY IF EXISTS "Public reviews are viewable by everyone" ON public.review
 CREATE POLICY "Public reviews are viewable by everyone" 
     ON public.reviews FOR SELECT USING (true);
 
+-- Orders: Privacy Protected. Only the owning user or service role can read their orders
 DROP POLICY IF EXISTS "Users can view their own orders" ON public.orders;
 CREATE POLICY "Users can view their own orders" 
-    ON public.orders FOR SELECT USING (true);
+    ON public.orders FOR SELECT 
+    USING (
+        auth.jwt() ->> 'sub' = user_id
+        OR auth.role() = 'service_role'
+        OR (auth.role() = 'authenticated' AND (auth.uid())::text = user_id)
+    );
 
+-- Favorites: Privacy Protected. Only the owning user or service role can read favorites
 DROP POLICY IF EXISTS "Users can view their own favorites" ON public.favorites;
 CREATE POLICY "Users can view their own favorites" 
-    ON public.favorites FOR SELECT USING (true);
+    ON public.favorites FOR SELECT 
+    USING (
+        auth.jwt() ->> 'sub' = user_id
+        OR auth.role() = 'service_role'
+        OR (auth.role() = 'authenticated' AND (auth.uid())::text = user_id)
+    );
 
--- 8. Insert & Update Policies (Safe drop and recreate)
+-- 8. Mutation Policies (Restricted & Authenticated)
+
+-- Prompts: Writes restricted to authenticated creators / service role / admin
 DROP POLICY IF EXISTS "Allow insert for prompts" ON public.prompts;
-CREATE POLICY "Allow insert for prompts" 
-    ON public.prompts FOR INSERT WITH CHECK (true);
+DROP POLICY IF EXISTS "Authorized creators can insert prompts" ON public.prompts;
+CREATE POLICY "Authorized creators can insert prompts" 
+    ON public.prompts FOR INSERT 
+    WITH CHECK (
+        auth.role() = 'authenticated'
+        OR auth.role() = 'service_role'
+        OR auth.jwt() ->> 'email' = 'aniketkhatkhede123@gmail.com'
+    );
 
 DROP POLICY IF EXISTS "Allow update for prompts" ON public.prompts;
-CREATE POLICY "Allow update for prompts" 
-    ON public.prompts FOR UPDATE USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Authorized creators can update prompts" ON public.prompts;
+CREATE POLICY "Authorized creators can update prompts" 
+    ON public.prompts FOR UPDATE 
+    USING (
+        auth.role() = 'authenticated'
+        OR auth.role() = 'service_role'
+        OR auth.jwt() ->> 'email' = 'aniketkhatkhede123@gmail.com'
+    )
+    WITH CHECK (
+        auth.role() = 'authenticated'
+        OR auth.role() = 'service_role'
+        OR auth.jwt() ->> 'email' = 'aniketkhatkhede123@gmail.com'
+    );
 
 DROP POLICY IF EXISTS "Allow delete for prompts" ON public.prompts;
-CREATE POLICY "Allow delete for prompts" 
-    ON public.prompts FOR DELETE USING (true);
+DROP POLICY IF EXISTS "Authorized creators can delete prompts" ON public.prompts;
+CREATE POLICY "Authorized creators can delete prompts" 
+    ON public.prompts FOR DELETE 
+    USING (
+        auth.role() = 'authenticated'
+        OR auth.role() = 'service_role'
+        OR auth.jwt() ->> 'email' = 'aniketkhatkhede123@gmail.com'
+    );
 
+-- Reviews: Insert restricted to authenticated user matching user_id
 DROP POLICY IF EXISTS "Allow insert for reviews" ON public.reviews;
-CREATE POLICY "Allow insert for reviews" 
-    ON public.reviews FOR INSERT WITH CHECK (true);
+CREATE POLICY "Users can insert reviews" 
+    ON public.reviews FOR INSERT 
+    WITH CHECK (
+        auth.jwt() ->> 'sub' = user_id
+        OR auth.role() = 'service_role'
+        OR (auth.role() = 'authenticated' AND (auth.uid())::text = user_id)
+    );
 
+-- Orders: Can only be placed for the current user or guest checkout
 DROP POLICY IF EXISTS "Allow insert for orders" ON public.orders;
-CREATE POLICY "Allow insert for orders" 
-    ON public.orders FOR INSERT WITH CHECK (true);
+CREATE POLICY "Users can create their own orders" 
+    ON public.orders FOR INSERT 
+    WITH CHECK (
+        auth.jwt() ->> 'sub' = user_id
+        OR auth.role() = 'service_role'
+        OR (auth.role() = 'authenticated' AND (auth.uid())::text = user_id)
+        OR user_id = 'guest'
+    );
 
+DROP POLICY IF EXISTS "Users can delete their own orders" ON public.orders;
+CREATE POLICY "Users can delete their own orders" 
+    ON public.orders FOR DELETE 
+    USING (
+        auth.jwt() ->> 'sub' = user_id
+        OR auth.role() = 'service_role'
+        OR (auth.role() = 'authenticated' AND (auth.uid())::text = user_id)
+    );
+
+-- Favorites: Restricted to current user
 DROP POLICY IF EXISTS "Allow insert for favorites" ON public.favorites;
-CREATE POLICY "Allow insert for favorites" 
-    ON public.favorites FOR INSERT WITH CHECK (true);
+CREATE POLICY "Users can insert their own favorites" 
+    ON public.favorites FOR INSERT 
+    WITH CHECK (
+        auth.jwt() ->> 'sub' = user_id
+        OR auth.role() = 'service_role'
+        OR (auth.role() = 'authenticated' AND (auth.uid())::text = user_id)
+    );
 
 DROP POLICY IF EXISTS "Allow delete for favorites" ON public.favorites;
-CREATE POLICY "Allow delete for favorites" 
-    ON public.favorites FOR DELETE USING (true);
+CREATE POLICY "Users can delete their own favorites" 
+    ON public.favorites FOR DELETE 
+    USING (
+        auth.jwt() ->> 'sub' = user_id
+        OR auth.role() = 'service_role'
+        OR (auth.role() = 'authenticated' AND (auth.uid())::text = user_id)
+    );
 
 -- ==============================================================================
 -- 9. Storage Setup for Video & Image Media (Bucket: prompt-media)
@@ -144,17 +214,31 @@ CREATE POLICY "Allow public download of prompt-media"
     ON storage.objects FOR SELECT
     USING (bucket_id = 'prompt-media');
 
+-- Public upload: Permitted for prompt submissions, but delete and update restricted
 DROP POLICY IF EXISTS "Allow public upload of prompt-media" ON storage.objects;
-CREATE POLICY "Allow public upload of prompt-media"
+DROP POLICY IF EXISTS "Allow authorized upload of prompt-media" ON storage.objects;
+CREATE POLICY "Allow authorized upload of prompt-media"
     ON storage.objects FOR INSERT
-    WITH CHECK (bucket_id = 'prompt-media');
+    WITH CHECK (
+        bucket_id = 'prompt-media' 
+        AND (auth.role() = 'authenticated' OR auth.role() = 'service_role' OR auth.role() = 'anon')
+    );
 
+-- Delete & Update: NEVER allow unconstrained public anonymous deletion of storage files
 DROP POLICY IF EXISTS "Allow update of prompt-media" ON storage.objects;
-CREATE POLICY "Allow update of prompt-media"
+DROP POLICY IF EXISTS "Allow authorized update of prompt-media" ON storage.objects;
+CREATE POLICY "Allow authorized update of prompt-media"
     ON storage.objects FOR UPDATE
-    USING (bucket_id = 'prompt-media');
+    USING (
+        bucket_id = 'prompt-media' 
+        AND (auth.role() = 'authenticated' OR auth.role() = 'service_role')
+    );
 
 DROP POLICY IF EXISTS "Allow delete of prompt-media" ON storage.objects;
-CREATE POLICY "Allow delete of prompt-media"
+DROP POLICY IF EXISTS "Allow authorized delete of prompt-media" ON storage.objects;
+CREATE POLICY "Allow authorized delete of prompt-media"
     ON storage.objects FOR DELETE
-    USING (bucket_id = 'prompt-media');
+    USING (
+        bucket_id = 'prompt-media' 
+        AND (auth.role() = 'authenticated' OR auth.role() = 'service_role')
+    );

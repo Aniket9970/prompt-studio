@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Zap, Twitter, Instagram, Linkedin } from 'lucide-react';
 
 export const Footer: React.FC = () => {
@@ -19,14 +20,14 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-12 mb-12 sm:mb-20">
           {/* Brand Info */}
           <div className="lg:col-span-1">
-            <a href="#" className="flex items-center gap-2 text-xl mb-4 sm:mb-6">
+            <Link to="/" className="flex items-center gap-2 text-xl mb-4 sm:mb-6">
               <span className="w-8 h-8 bg-[#1A1A18] rounded-lg flex items-center justify-center text-white">
                 <Zap className="w-4 h-4 fill-white" />
               </span>
               <span className="clash-display font-semibold tracking-tight text-[#1A1A18]">
                 PROMPT STUDIO
               </span>
-            </a>
+            </Link>
             <p className="text-[#8B8E9A] text-sm leading-relaxed mb-8">
               The world's largest marketplace for high-performance AI prompts. Empowering creators since 2023.
             </p>
@@ -60,24 +61,24 @@ export const Footer: React.FC = () => {
             <h4 className="font-bold mb-6 text-[#1A1A18] text-sm tracking-wide">Account & Library</h4>
             <ul className="space-y-4 text-sm">
               <li>
-                <a href="/browse" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
+                <Link to="/browse" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
                   Browse All Prompts
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/account?tab=orders" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
+                <Link to="/account?tab=orders" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
                   Order History
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/account?tab=collection" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
+                <Link to="/account?tab=collection" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
                   Your Collection
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/account?tab=favourites" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
+                <Link to="/account?tab=favourites" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
                   Favourites
-                </a>
+                </Link>
               </li>
             </ul>
           </div>

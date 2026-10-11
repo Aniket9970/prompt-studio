@@ -545,8 +545,10 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const getPromptById = (id: string) => {
-    if (PERMANENTLY_EXCLUDED_IDS.includes(id)) return undefined;
-    return prompts.find((p) => p.id === id);
+    if (!id) return undefined;
+    const cleanId = id.includes('--') ? id.split('--').pop()! : id;
+    if (PERMANENTLY_EXCLUDED_IDS.includes(cleanId) || PERMANENTLY_EXCLUDED_IDS.includes(id)) return undefined;
+    return prompts.find((p) => p.id === cleanId || p.id === id);
   };
 
   // Engagement tracking: Copies & Views

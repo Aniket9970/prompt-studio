@@ -1,14 +1,17 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, Star, LayoutGrid, List, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePrompts } from '../context/PromptsContext';
 import { PromptCard } from '../components/PromptCard';
 import { motion, AnimatePresence } from 'motion/react';
 import { TextLoop } from '../components/motion-primitives/text-loop';
 import { TextEffect } from '../components/motion-primitives/text-effect';
+import { SEO } from '../components/SEO';
 
 const PROMPTS_PER_PAGE = 15;
 
 export const BrowsePage: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const { prompts, getPromptPopularity } = usePrompts();
   const [search, setSearch] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -19,6 +22,18 @@ export const BrowsePage: React.FC = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
+
+  // Initialize search & category from URL query parameters (e.g. from sitemap or search links)
+  useEffect(() => {
+    const categoryParam = searchParams.get('category');
+    if (categoryParam) {
+      setSelectedCategories([categoryParam]);
+    }
+    const queryParam = searchParams.get('search') || searchParams.get('q');
+    if (queryParam) {
+      setSearch(queryParam);
+    }
+  }, [searchParams]);
 
   // Reset to page 1 whenever search, categories, models, price, rating, or sort changes
   useEffect(() => {
@@ -243,8 +258,42 @@ export const BrowsePage: React.FC = () => {
     </div>
   );
 
+  const pageTitle = selectedCategories.length === 1
+    ? `${selectedCategories[0]} AI Prompts — Curated Marketplace`
+    : search.trim()
+    ? `Search "${search}" AI Prompts`
+    : 'Browse Curated AI Prompts & Templates';
+
+  const pageDescription = selectedCategories.length === 1
+    ? `Discover high-performance ${selectedCategories[0]} AI prompts for Claude, Cursor, ChatGPT, and AI web applications.`
+    : 'Explore our curated catalog of AI prompts and UI templates. Filter by model, category, price, and community ratings.';
+
+  const browseSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: pageTitle,
+    description: pageDescription,
+    url: 'https://promptstudio.dev/browse',
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: filteredPrompts.slice(0, 10).map((p, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: p.title,
+        url: `https://promptstudio.dev/prompt/${p.id}`,
+      })),
+    },
+  };
+
   return (
     <div className="bg-[#FFFEFB] pb-24">
+      <SEO
+        title={pageTitle}
+        description={pageDescription}
+        canonical="/browse"
+        keywords="AI prompts library, prompt marketplace, Claude 3.5 Sonnet prompts, Cursor rules, ChatGPT prompts"
+        schema={browseSchema}
+      />
       {/* Page Header */}
       <header className="relative py-10 sm:py-16 md:py-20 border-b border-[#E8E9F0] overflow-hidden">
         <div className="absolute inset-0 dot-grid opacity-20 pointer-events-none"></div>

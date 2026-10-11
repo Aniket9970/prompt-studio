@@ -32,10 +32,22 @@ import { PromptCard } from '../components/PromptCard';
 import { PromptItem } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth, useUser, useClerk, SignInButton } from '@clerk/react';
+import { SEO } from '../components/SEO';
 
-// Strict authorized credentials specified by owner
-export const AUTHORIZED_CREATOR_EMAIL = 'aniketkhatkhede123@gmail.com';
-export const CREATOR_PASSKEY = '9970@Aniket';
+// Authorized creator email loaded from environment variables
+export const AUTHORIZED_CREATOR_EMAIL = (
+  import.meta.env.VITE_AUTHORIZED_CREATOR_EMAIL || 'aniketkhatkhede123@gmail.com'
+).toLowerCase().trim();
+
+// SHA-256 hash of creator passkey (prevents leaking plaintext password into client-side JS bundle)
+const DEFAULT_PASSKEY_HASH = '05f9f0b0fbd0c21312b6563c89406982b4b96348866792761eca397582972e5e';
+
+async function computeSHA256(value: string): Promise<string> {
+  const msgBuffer = new TextEncoder().encode(value);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 export const CreatorPage: React.FC = () => {
   const { prompts, isSupabaseLive, addPrompt, updatePrompt, deletePrompt, resetPrompts } = usePrompts();
@@ -182,13 +194,22 @@ export const CreatorPage: React.FC = () => {
     setSelectedImageFile(null);
   };
 
-  const handleVerifyPasskey = (e: React.FormEvent) => {
+  const handleVerifyPasskey = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passkeyInput === CREATOR_PASSKEY) {
-      setIsPasskeyVerified(true);
-      sessionStorage.setItem('ps_creator_passkey_verified', 'true');
-      setPasskeyError(false);
-    } else {
+    try {
+      const inputHash = await computeSHA256(passkeyInput.trim());
+      const targetHash = (
+        import.meta.env.VITE_CREATOR_PASSKEY_HASH || DEFAULT_PASSKEY_HASH
+      ).toLowerCase().trim();
+
+      if (inputHash === targetHash) {
+        setIsPasskeyVerified(true);
+        sessionStorage.setItem('ps_creator_passkey_verified', 'true');
+        setPasskeyError(false);
+      } else {
+        setPasskeyError(true);
+      }
+    } catch {
       setPasskeyError(true);
     }
   };
@@ -367,6 +388,7 @@ export const CreatorPage: React.FC = () => {
   if (!isSignedIn) {
     return (
       <div className="min-h-screen bg-[#FFFEFB] flex items-center justify-center px-6 py-20 relative">
+        <SEO title="Creator Studio" description="Prompt Studio Creator Management Portal" canonical="/creator" />
         <div className="absolute inset-0 dot-grid opacity-30 pointer-events-none" />
 
         <div className="max-w-md w-full bg-white rounded-3xl border border-[#E8E9F0] p-8 card-shadow relative z-10 text-center">
@@ -531,6 +553,7 @@ export const CreatorPage: React.FC = () => {
   // 5. UNLOCKED CREATOR STUDIO (Authorized Email + Correct Passkey)
   return (
     <div className="min-h-screen bg-[#FFFEFB] pt-6 sm:pt-8 pb-24 sm:pb-32">
+      <SEO title="Creator Studio" description="Prompt Studio Creator Management Portal" canonical="/creator" />
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
         
         {/* Top Control Bar */}

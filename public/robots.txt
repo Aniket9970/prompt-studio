@@ -1,0 +1,15 @@
+# robots.txt for Prompt Studio
+User-agent: *
+Allow: /
+Allow: /browse
+Allow: /prompt/
+
+# Disallow private user-specific, checkout, and admin routes
+Disallow: /creator
+Disallow: /checkout
+Disallow: /confirmation
+Disallow: /account
+Disallow: /cart
+
+# Sitemap location
+Sitemap: https://promptstudio.dev/sitemap.xml

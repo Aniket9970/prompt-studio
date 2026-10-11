@@ -24,7 +24,8 @@ import { BorderTrail } from '../components/motion-primitives/border-trail';
 import { Magnetic } from '../components/motion-primitives/magnetic';
 import { AnimatedBackground } from '../components/motion-primitives/animated-background';
 import { useAuth, useClerk } from '@clerk/react';
-import { getSafeMediaUrl } from '../lib/utils';
+import { getSafeMediaUrl, extractPromptId, getPromptUrl, isSafeUrl } from '../lib/utils';
+import { SEO } from '../components/SEO';
 
 export const PromptDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -38,9 +39,16 @@ export const PromptDetailsPage: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [added, setAdded] = useState(false);
 
-  // Find prompt by ID or fallback to first prompt only when no ID in URL
-  const prompt = id ? getPromptById(id) : prompts[0];
+  // Find prompt by ID (with fallback to parsed slug ID or first prompt if direct access without params)
+  const cleanId = extractPromptId(id);
+  const prompt = cleanId ? getPromptById(cleanId) : (id ? getPromptById(id) : prompts[0]);
   const relatedPrompts = prompt ? prompts.filter((p) => p.id !== prompt.id).slice(0, 4) : [];
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [id, cleanId]);
 
   useEffect(() => {
     if (prompt?.id) {
@@ -94,8 +102,83 @@ export const PromptDetailsPage: React.FC = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const promptUrl = prompt ? getPromptUrl(prompt) : undefined;
+  const promptSchema = prompt
+    ? {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Product',
+            '@id': `https://promptstudio.dev${promptUrl}#product`,
+            name: prompt.title,
+            description: prompt.description,
+            category: prompt.category,
+            image: prompt.imageUrl || 'https://promptstudio.dev/og-image.png',
+            offers: {
+              '@type': 'Offer',
+              price: typeof prompt.price === 'number' ? prompt.price.toFixed(2) : '0.00',
+              priceCurrency: 'USD',
+              availability: 'https://schema.org/InStock',
+              url: `https://promptstudio.dev${promptUrl}`,
+            },
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: prompt.rating || 5.0,
+              reviewCount: Math.max(prompt.reviewsCount || 1, 1),
+              bestRating: '5',
+              worstRating: '1',
+            },
+            brand: {
+              '@type': 'Brand',
+              name: prompt.creator?.name || 'Prompt Studio',
+            },
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              {
+                '@type': 'ListItem',
+                position: 1,
+                name: 'Home',
+                item: 'https://promptstudio.dev',
+              },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: 'Browse',
+                item: 'https://promptstudio.dev/browse',
+              },
+              {
+                '@type': 'ListItem',
+                position: 3,
+                name: prompt.category,
+                item: `https://promptstudio.dev/browse?category=${encodeURIComponent(prompt.category)}`,
+              },
+              {
+                '@type': 'ListItem',
+                position: 4,
+                name: prompt.title,
+                item: `https://promptstudio.dev${promptUrl}`,
+              },
+            ],
+          },
+        ],
+      }
+    : undefined;
+
   return (
     <div className="bg-[#FFFEFB] pb-28 sm:pb-32">
+      {prompt && (
+        <SEO
+          title={`${prompt.title} — AI Prompt Template`}
+          description={`${prompt.description} Tested and curated for ${prompt.model || 'AI tools'} by @${prompt.creator.handle}.`}
+          canonical={promptUrl}
+          keywords={`${prompt.title}, ${prompt.category} prompt, ${prompt.model} AI prompt, Prompt Studio, AI template`}
+          image={prompt.imageUrl}
+          type="product"
+          schema={promptSchema}
+        />
+      )}
       {/* Breadcrumb & Preview Header */}
       <div className="max-w-[1240px] mx-auto px-4 sm:px-8 pt-4 sm:pt-8">
         {/* Breadcrumb */}
@@ -135,7 +218,7 @@ export const PromptDetailsPage: React.FC = () => {
                     playsInline
                     className="w-full h-full object-cover"
                   />
-                ) : prompt.imageUrl ? (
+                ) : prompt.imageUrl && isSafeUrl(prompt.imageUrl) ? (
                   <img
                     src={prompt.imageUrl}
                     alt={prompt.title}

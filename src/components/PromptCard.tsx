@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useAuth, useClerk } from '@clerk/react';
 import { useFavorites } from '../context/FavoritesContext';
 import { usePrompts } from '../context/PromptsContext';
-import { getSafeMediaUrl } from '../lib/utils';
+import { getSafeMediaUrl, getPromptUrl, isSafeUrl } from '../lib/utils';
 
 interface PromptCardProps {
   prompt: PromptItem;
@@ -37,6 +37,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt }) => {
   const favorited = isFavorite(prompt.id);
 
   const safeVideoUrl = !videoError ? getSafeMediaUrl(prompt.previewVideo) : undefined;
+  const safeImageUrl = prompt.imageUrl && isSafeUrl(prompt.imageUrl) ? prompt.imageUrl : undefined;
 
   // Viewport tracking to fetch video if needed
   useEffect(() => {
@@ -127,7 +128,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt }) => {
               />
             </button>
 
-            <Link to={`/prompt/${prompt.id}`} className="block w-full h-full relative group">
+            <Link to={getPromptUrl(prompt)} className="block w-full h-full relative group">
               {safeVideoUrl ? (
                 <div className="w-full h-full relative overflow-hidden bg-black/5">
                   {/* Loading shimmer while video initializes */}
@@ -161,9 +162,9 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt }) => {
                     }`}
                   />
                 </div>
-              ) : prompt.imageUrl && !imageError ? (
+              ) : safeImageUrl && !imageError ? (
               <img
-                src={prompt.imageUrl}
+                src={safeImageUrl}
                 alt={prompt.title}
                 onError={() => setImageError(true)}
                 className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
@@ -236,7 +237,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt }) => {
             </div>
 
             <h3 className="font-display font-bold text-sm sm:text-base leading-snug mb-1.5 sm:mb-2 text-[#1A1A18] transition-colors group-hover:text-[#8AAAFF]">
-              <Link to={`/prompt/${prompt.id}`} className="hover:underline underline-offset-2 line-clamp-1">
+              <Link to={getPromptUrl(prompt)} className="hover:underline underline-offset-2 line-clamp-1">
                 {prompt.title}
               </Link>
             </h3>
@@ -273,7 +274,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt }) => {
                 {typeof prompt.price === 'number' && prompt.price > 0 ? `$${prompt.price}` : 'FREE'}
               </span>
               <Link
-                to={`/prompt/${prompt.id}`}
+                to={getPromptUrl(prompt)}
                 className="text-xs font-bold text-[#1A1A18]/40 hover:text-[#1A1A18] transition-colors"
               >
                 Details →

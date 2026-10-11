@@ -4,6 +4,7 @@ import { CartProvider } from './context/CartContext';
 import { FavoritesProvider } from './context/FavoritesContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { ScrollToTop } from './components/ScrollToTop';
 import { HomePage } from './pages/HomePage';
 import { BrowsePage } from './pages/BrowsePage';
 import { PromptDetailsPage } from './pages/PromptDetailsPage';
@@ -19,6 +20,7 @@ export function App() {
       <FavoritesProvider>
         <CartProvider>
           <Router>
+            <ScrollToTop />
             <div className="min-h-screen flex flex-col bg-[#FFFEFB]">
               <Navbar />
               <div className="flex-1">
