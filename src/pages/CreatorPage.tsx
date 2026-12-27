@@ -61,6 +61,18 @@ export const CreatorPage: React.FC = () => {
   const [passkeyInput, setPasskeyInput] = useState('');
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
 
+  const getFreshToken = async (): Promise<string | null> => {
+    try {
+      const fresh = await getToken({ skipCache: true });
+      if (fresh) return fresh;
+    } catch {}
+    try {
+      return await getToken();
+    } catch {
+      return null;
+    }
+  };
+
   useEffect(() => {
     let cancelled = false;
     async function checkCreatorSession() {
@@ -73,7 +85,7 @@ export const CreatorPage: React.FC = () => {
         return;
       }
       try {
-        const token = await getToken();
+        const token = await getFreshToken();
         const res = await fetch('/api/creator/session', {
           method: 'GET',
           credentials: 'same-origin',
@@ -225,7 +237,7 @@ export const CreatorPage: React.FC = () => {
     setIsVerifyingPasskey(true);
     setPasskeyError(null);
     try {
-      const token = await getToken();
+      const token = await getFreshToken();
       const res = await fetch('/api/creator/session', {
         method: 'POST',
         credentials: 'same-origin',
@@ -279,7 +291,7 @@ export const CreatorPage: React.FC = () => {
           selectedVideoFile,
           'videos',
           undefined,
-          getToken
+          getFreshToken
         );
         if (uploadedVideoUrl) {
           finalVideoUrl = uploadedVideoUrl;
@@ -301,7 +313,7 @@ export const CreatorPage: React.FC = () => {
           selectedImageFile,
           'images',
           undefined,
-          getToken
+          getFreshToken
         );
         if (uploadedImageUrl) {
           finalImageUrl = uploadedImageUrl;

@@ -232,15 +232,72 @@ export async function authenticateCreator(
   }
 
   if (!bearer) {
-    return { ok: false, status: 401, error: 'Missing authentication token.' };
+    const cookies = parseCookies(req.headers.cookie);
+    const sessionCookie = cookies['__session'];
+    if (!sessionCookie) {
+      return { ok: false, status: 401, error: 'Missing authentication token.' };
+    }
+    return verifyClerkBearerToken(req, sessionCookie, clerkSecretKey, requirePasskeyCookie);
   }
 
+  return verifyClerkBearerToken(req, bearer, clerkSecretKey, requirePasskeyCookie);
+}
+
+function decodeJwtIssuerUnsafe(token: string): string | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length < 2) return null;
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    return typeof payload?.iss === 'string' ? payload.iss : null;
+  } catch {
+    return null;
+  }
+}
+
+async function verifyClerkBearerToken(
+  req: VercelRequest,
+  token: string,
+  clerkSecretKey: string,
+  requirePasskeyCookie: boolean
+): Promise<AuthResult | AuthFailure> {
   let userId = '';
   try {
-    const verified = await verifyToken(bearer, { secretKey: clerkSecretKey });
+    const verified = await verifyToken(token, {
+      secretKey: clerkSecretKey,
+      clockSkewInMs: 15_000,
+    });
     userId = verified.sub;
-  } catch {
-    return { ok: false, status: 401, error: 'Invalid or expired Clerk session token.' };
+  } catch (err: any) {
+    const reason = String(err?.reason || err?.code || 'verification_failed');
+    console.error('[creator-auth] verifyToken failed:', reason, err?.message || '');
+
+    const iss = decodeJwtIssuerUnsafe(token) || '';
+    const isLiveIssuer = iss.startsWith('https://') && !iss.includes('.clerk.accounts.dev');
+    const isTestSecret = clerkSecretKey.startsWith('sk_test_');
+    const isLiveSecret = clerkSecretKey.startsWith('sk_live_');
+
+    if (isTestSecret && isLiveIssuer) {
+      return {
+        ok: false,
+        status: 401,
+        error:
+          'Clerk key mismatch: CLERK_SECRET_KEY on Vercel is a test key (sk_test_...) while the site uses Production Clerk (pk_live_...). Paste your Production sk_live_... secret key in Vercel.',
+      };
+    }
+    if (isLiveSecret && !isLiveIssuer && iss.includes('.clerk.accounts.dev')) {
+      return {
+        ok: false,
+        status: 401,
+        error:
+          'Clerk key mismatch: CLERK_SECRET_KEY on Vercel is a live key (sk_live_...) while the frontend issued a Development token.',
+      };
+    }
+
+    return {
+      ok: false,
+      status: 401,
+      error: `Invalid or expired Clerk session token (${reason}). Try refreshing or signing out and back in.`,
+    };
   }
 
   if (!userId) {

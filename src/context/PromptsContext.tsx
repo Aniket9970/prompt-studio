@@ -363,9 +363,14 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const getApiHeaders = useCallback(async (): Promise<Record<string, string>> => {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     try {
-      const token = await getToken();
+      const token = (await getToken({ skipCache: true })) || (await getToken());
       if (token) headers.Authorization = `Bearer ${token}`;
-    } catch {}
+    } catch {
+      try {
+        const fallback = await getToken();
+        if (fallback) headers.Authorization = `Bearer ${fallback}`;
+      } catch {}
+    }
     return headers;
   }, [getToken]);
 
