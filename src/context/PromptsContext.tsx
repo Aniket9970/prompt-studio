@@ -110,9 +110,9 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSupabaseLive, setIsSupabaseLive] = useState<boolean>(isSupabaseConfigured);
 
-  // Columns to fetch initially for fast rendering without statement timeouts
+  // Columns to fetch initially — includes preview_video now that all videos are lightweight R2 URLs
   const PROMPT_METADATA_COLUMNS =
-    'id, title, description, model, category, price, is_free, image_url, fallback_icon, rating, reviews_count, downloads, uses, likes, prompt_template, prompt_snippet, type_label, creator_name, creator_handle, creator_avatar_url, is_popular, is_recent, key_features, created_at';
+    'id, title, description, model, category, price, is_free, image_url, preview_video, fallback_icon, rating, reviews_count, downloads, uses, likes, prompt_template, prompt_snippet, type_label, creator_name, creator_handle, creator_avatar_url, is_popular, is_recent, key_features, created_at';
 
   // Sync prompts to localStorage cache for offline/instant initial render (stripping heavy base64 video URLs to avoid QuotaExceededError)
   useEffect(() => {
@@ -136,15 +136,19 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const fetchedVideosSetRef = React.useRef<Set<string>>(new Set());
   const MAX_CONCURRENT_WORKERS = 3;
 
-  // Hydrate all previously cached videos instantly from local IndexedDB on mount
+  // Hydrate cached videos from IndexedDB only as an initial pre-fetch placeholder
+  // (never mark fetchedVideosSetRef so live Supabase preview_video URLs always win).
   useEffect(() => {
     getAllCachedVideos().then((cachedMap) => {
       const keys = Object.keys(cachedMap);
       if (keys.length > 0) {
         setPrompts((prev) =>
-          prev.map((p) => (cachedMap[p.id] ? { ...p, previewVideo: cachedMap[p.id] } : p))
+          prev.map((p) =>
+            !p.previewVideo && cachedMap[p.id] && !cachedMap[p.id].startsWith('data:')
+              ? { ...p, previewVideo: cachedMap[p.id] }
+              : p
+          )
         );
-        keys.forEach((k) => fetchedVideosSetRef.current.add(k));
       }
     });
   }, []);
@@ -289,10 +293,14 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return prompt;
         });
 
-        // Supabase is the single source of truth when live — never re-inject deleted items from initialDummyPrompts.
-        // Instantly render all prompts to screen (preserving any previewVideo already fetched)
+        // Supabase is the single source of truth when live — always prefer the fresh
+        // preview_video and image_url from Supabase over stale localStorage/IndexedDB values.
         setPrompts((prev) => {
           return mappedPrompts.map((newP) => {
+            if (newP.previewVideo && !newP.previewVideo.startsWith('data:')) {
+              setCachedVideo(newP.id, newP.previewVideo);
+              return newP;
+            }
             const existing = prev.find((p) => p.id === newP.id);
             if (existing?.previewVideo && !existing.previewVideo.startsWith('data:')) {
               return { ...newP, previewVideo: existing.previewVideo };
