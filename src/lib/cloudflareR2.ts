@@ -1,119 +1,124 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+// Browser-safe Cloudflare R2 media client.
+// Never holds R2 credentials or @aws-sdk/client-s3 in the browser bundle;
+// all uploads use short-lived presigned PUT URLs from /api/r2/presign and
+// all deletions run server-side via /api/r2/object.
 
-// Cloudflare R2 Credentials & Endpoints loaded securely from environment variables
-const R2_ACCOUNT_ID = (import.meta.env.VITE_R2_ACCOUNT_ID || '').trim();
-const R2_ACCESS_KEY_ID = (import.meta.env.VITE_R2_ACCESS_KEY_ID || '').trim();
-const R2_SECRET_ACCESS_KEY = (import.meta.env.VITE_R2_SECRET_ACCESS_KEY || '').trim();
-export const R2_BUCKET_NAME = (import.meta.env.VITE_R2_BUCKET_NAME || 'prompt-videos').trim();
-export const R2_PUBLIC_BASE_URL = (
-  import.meta.env.VITE_R2_PUBLIC_BASE_URL ||
-  'https://pub-56963dfb15bd4eb2a9cc52b9c62aedcf.r2.dev'
-).trim();
-
-export const isR2Configured = Boolean(
-  R2_ACCOUNT_ID &&
-  R2_ACCESS_KEY_ID &&
-  R2_SECRET_ACCESS_KEY
-);
-
-// S3-compatible client targeting Cloudflare R2 (initialized on demand when credentials exist)
-function getR2Client(): S3Client | null {
-  if (!isR2Configured) return null;
-  return new S3Client({
-    region: 'auto',
-    endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-    credentials: {
-      accessKeyId: R2_ACCESS_KEY_ID,
-      secretAccessKey: R2_SECRET_ACCESS_KEY,
-    },
-  });
-}
+export type GetAuthToken = () => Promise<string | null>;
 
 /**
- * Uploads a video file directly to Cloudflare R2 bucket.
- * Returns the public streaming CDN URL.
+ * Uploads a video or image directly to Cloudflare R2 using a server-signed
+ * 5-minute presigned PUT URL (supports files up to 50 MB without hitting
+ * Vercel's 4.5 MB serverless body limit).
  */
-export async function uploadVideoToR2(
+export async function uploadMediaToR2(
   file: File,
+  folder: 'videos' | 'images',
+  getToken?: GetAuthToken,
   onProgress?: (percent: number) => void
 ): Promise<{ url: string | null; error: string | null }> {
   try {
-    const r2 = getR2Client();
-    if (!r2) {
+    const token = getToken ? await getToken() : null;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    if (onProgress) onProgress(10);
+
+    const contentType =
+      file.type || (folder === 'videos' ? 'video/mp4' : 'image/jpeg');
+
+    const presignRes = await fetch('/api/r2/presign', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers,
+      body: JSON.stringify({
+        filename: file.name,
+        contentType,
+        folder,
+        sizeBytes: file.size,
+      }),
+    });
+
+    const presignData = await presignRes.json().catch(() => ({}));
+    if (!presignRes.ok || !presignData?.uploadUrl || !presignData?.publicUrl) {
       return {
         url: null,
-        error: 'Cloudflare R2 is not configured via environment variables. Falling back to Supabase storage.',
+        error:
+          presignData?.error ||
+          `Failed to obtain R2 upload URL (HTTP ${presignRes.status}).`,
       };
     }
 
-    const fileExt = file.name.split('.').pop() || 'mp4';
-    const cleanFileName = file.name
-      .replace(/\.[^/.]+$/, '')
-      .replace(/[^a-zA-Z0-9_-]/g, '_')
-      .slice(0, 30);
-    const fileName = `prompts/${Date.now()}_${cleanFileName}.${fileExt}`;
-
-    const arrayBuffer = await file.arrayBuffer();
-    const uint8Array = new Uint8Array(arrayBuffer);
-
     if (onProgress) onProgress(30);
 
-    const command = new PutObjectCommand({
-      Bucket: R2_BUCKET_NAME,
-      Key: fileName,
-      Body: uint8Array,
-      ContentType: file.type || 'video/mp4',
+    const putRes = await fetch(presignData.uploadUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': contentType,
+      },
+      body: file,
     });
 
-    await r2.send(command);
+    if (!putRes.ok) {
+      return {
+        url: null,
+        error: `Cloudflare R2 upload failed (HTTP ${putRes.status}). Verify CORS PUT policy on your R2 bucket.`,
+      };
+    }
 
     if (onProgress) onProgress(100);
-
-    const publicUrl = `${R2_PUBLIC_BASE_URL}/${fileName}`;
-    return { url: publicUrl, error: null };
+    return { url: String(presignData.publicUrl), error: null };
   } catch (err: any) {
-    console.error('Cloudflare R2 upload error:', err);
-    return { url: null, error: err?.message || 'Failed to upload to Cloudflare R2' };
+    console.error('Cloudflare R2 presigned upload error:', err);
+    return {
+      url: null,
+      error: err?.message || 'Failed to upload media to Cloudflare R2.',
+    };
   }
 }
 
+export async function uploadVideoToR2(
+  file: File,
+  onProgress?: (percent: number) => void,
+  getToken?: GetAuthToken
+): Promise<{ url: string | null; error: string | null }> {
+  return uploadMediaToR2(file, 'videos', getToken, onProgress);
+}
+
 /**
- * Deletes a video file from the Cloudflare R2 bucket given its public URL or key.
+ * Deletes an R2 media object server-side via /api/r2/object.
  */
 export async function deleteVideoFromR2(
-  videoUrlOrKey: string
+  videoUrlOrKey: string,
+  getToken?: GetAuthToken
 ): Promise<{ success: boolean; error: string | null }> {
   try {
     if (!videoUrlOrKey) return { success: true, error: null };
 
-    const r2 = getR2Client();
-    if (!r2) {
-      // R2 not configured; skip S3 deletion cleanly
-      return { success: true, error: null };
-    }
+    const token = getToken ? await getToken() : null;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
 
-    // Extract key: e.g. "https://pub-56963dfb15bd4eb2a9cc52b9c62aedcf.r2.dev/prompts/xyz.mp4" -> "prompts/xyz.mp4"
-    let key = videoUrlOrKey;
-    if (key.includes(R2_PUBLIC_BASE_URL)) {
-      key = key.replace(`${R2_PUBLIC_BASE_URL}/`, '');
-    } else if (key.startsWith('http')) {
-      const urlObj = new URL(key);
-      key = urlObj.pathname.replace(/^\/+/, '');
-    }
-
-    if (!key) return { success: true, error: null };
-
-    const { DeleteObjectCommand } = await import('@aws-sdk/client-s3');
-    const command = new DeleteObjectCommand({
-      Bucket: R2_BUCKET_NAME,
-      Key: key,
+    const res = await fetch('/api/r2/object', {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers,
+      body: JSON.stringify({ urlOrKey: videoUrlOrKey }),
     });
 
-    await r2.send(command);
-    console.log(`✓ Deleted from Cloudflare R2: ${key}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        success: false,
+        error: data?.error || `Delete failed (HTTP ${res.status})`,
+      };
+    }
     return { success: true, error: null };
   } catch (err: any) {
-    console.warn('Failed to delete video from Cloudflare R2:', err);
+    console.warn('Failed to delete object from Cloudflare R2:', err);
     return { success: false, error: err?.message || 'Delete from R2 failed' };
   }
 }

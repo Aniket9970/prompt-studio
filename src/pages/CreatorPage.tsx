@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Lock,
@@ -34,28 +34,19 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useAuth, useUser, useClerk, SignInButton } from '@clerk/react';
 import { SEO } from '../components/SEO';
 
-// Authorized creator email loaded from environment variables
+// Display-only hint for the authorized creator account; authoritative enforcement
+// runs strictly server-side in /api/_lib/auth.ts via Clerk Backend JWT verification.
 export const AUTHORIZED_CREATOR_EMAIL = (
   import.meta.env.VITE_AUTHORIZED_CREATOR_EMAIL || 'aniketkhatkhede123@gmail.com'
 ).toLowerCase().trim();
 
-// SHA-256 hash of creator passkey (prevents leaking plaintext password into client-side JS bundle)
-const DEFAULT_PASSKEY_HASH = '05f9f0b0fbd0c21312b6563c89406982b4b96348866792761eca397582972e5e';
-
-async function computeSHA256(value: string): Promise<string> {
-  const msgBuffer = new TextEncoder().encode(value);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 export const CreatorPage: React.FC = () => {
   const { prompts, isSupabaseLive, addPrompt, updatePrompt, deletePrompt, resetPrompts } = usePrompts();
-  const { isSignedIn, isLoaded } = useAuth();
+  const { isSignedIn, isLoaded, getToken } = useAuth();
   const { user } = useUser();
   const { signOut } = useClerk();
 
-  // Check if current user is aniketkhatkhede123@gmail.com
+  // Client-side UI hint; every API mutation re-verifies Clerk JWT + signed HttpOnly cookie server-side
   const userPrimaryEmail = user?.primaryEmailAddress?.emailAddress?.toLowerCase().trim();
   const allUserEmails = user?.emailAddresses?.map((e) => e.emailAddress.toLowerCase().trim()) || [];
   const isAuthorizedEmail =
@@ -63,12 +54,46 @@ export const CreatorPage: React.FC = () => {
     (userPrimaryEmail === AUTHORIZED_CREATOR_EMAIL.toLowerCase() ||
       allUserEmails.includes(AUTHORIZED_CREATOR_EMAIL.toLowerCase()));
 
-  // Passkey verification state stored in sessionStorage
-  const [isPasskeyVerified, setIsPasskeyVerified] = useState<boolean>(() => {
-    return sessionStorage.getItem('ps_creator_passkey_verified') === 'true';
-  });
+  // Server-verified passkey session state (backed by signed HttpOnly cookie, never sessionStorage)
+  const [isPasskeyVerified, setIsPasskeyVerified] = useState<boolean>(false);
+  const [isCheckingSession, setIsCheckingSession] = useState<boolean>(true);
+  const [isVerifyingPasskey, setIsVerifyingPasskey] = useState<boolean>(false);
   const [passkeyInput, setPasskeyInput] = useState('');
-  const [passkeyError, setPasskeyError] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function checkCreatorSession() {
+      if (!isLoaded) return;
+      if (!isSignedIn || !isAuthorizedEmail) {
+        if (!cancelled) {
+          setIsPasskeyVerified(false);
+          setIsCheckingSession(false);
+        }
+        return;
+      }
+      try {
+        const token = await getToken();
+        const res = await fetch('/api/creator/session', {
+          method: 'GET',
+          credentials: 'same-origin',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!cancelled) {
+          setIsPasskeyVerified(Boolean(res.ok && data?.authorized && data?.passkeyVerified));
+        }
+      } catch {
+        if (!cancelled) setIsPasskeyVerified(false);
+      } finally {
+        if (!cancelled) setIsCheckingSession(false);
+      }
+    }
+    void checkCreatorSession();
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded, isSignedIn, isAuthorizedEmail, getToken]);
 
   // Active Tab: 'upload' | 'manage' | 'code-export'
   const [activeTab, setActiveTab] = useState<'upload' | 'manage' | 'code-export'>('upload');
@@ -196,27 +221,43 @@ export const CreatorPage: React.FC = () => {
 
   const handleVerifyPasskey = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!passkeyInput.trim()) return;
+    setIsVerifyingPasskey(true);
+    setPasskeyError(null);
     try {
-      const inputHash = await computeSHA256(passkeyInput.trim());
-      const targetHash = (
-        import.meta.env.VITE_CREATOR_PASSKEY_HASH || DEFAULT_PASSKEY_HASH
-      ).toLowerCase().trim();
-
-      if (inputHash === targetHash) {
+      const token = await getToken();
+      const res = await fetch('/api/creator/session', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ passkey: passkeyInput.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.passkeyVerified) {
         setIsPasskeyVerified(true);
-        sessionStorage.setItem('ps_creator_passkey_verified', 'true');
-        setPasskeyError(false);
+        setPasskeyInput('');
+        setPasskeyError(null);
       } else {
-        setPasskeyError(true);
+        setPasskeyError(data?.error || 'Incorrect passkey. Please try again.');
       }
     } catch {
-      setPasskeyError(true);
+      setPasskeyError('Could not reach authentication server. Please try again.');
+    } finally {
+      setIsVerifyingPasskey(false);
     }
   };
 
-  const handleLockSession = () => {
+  const handleLockSession = async () => {
     setIsPasskeyVerified(false);
-    sessionStorage.removeItem('ps_creator_passkey_verified');
+    try {
+      await fetch('/api/creator/session', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+    } catch {}
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -232,11 +273,13 @@ export const CreatorPage: React.FC = () => {
       let finalVideoUrl = previewVideo.trim() || undefined;
       let finalImageUrl = imageUrl.trim() || undefined;
 
-      // 1. Upload video file directly to Cloudflare R2 CDN if picked from device
+      // 1. Upload video file directly to Cloudflare R2 via server-signed presigned PUT URL
       if (selectedVideoFile) {
         const { url: uploadedVideoUrl, error: videoUploadError } = await uploadMediaToSupabase(
           selectedVideoFile,
-          'videos'
+          'videos',
+          undefined,
+          getToken
         );
         if (uploadedVideoUrl) {
           finalVideoUrl = uploadedVideoUrl;
@@ -252,16 +295,20 @@ export const CreatorPage: React.FC = () => {
         finalVideoUrl = undefined;
       }
 
-      // 2. Upload image file to Supabase Storage if picked from device
+      // 2. Upload image file directly to Cloudflare R2 via server-signed presigned PUT URL
       if (selectedImageFile) {
-        const { url: supabaseImageUrl, error: imageUploadError } = await uploadMediaToSupabase(
+        const { url: uploadedImageUrl, error: imageUploadError } = await uploadMediaToSupabase(
           selectedImageFile,
-          'images'
+          'images',
+          undefined,
+          getToken
         );
-        if (supabaseImageUrl) {
-          finalImageUrl = supabaseImageUrl;
+        if (uploadedImageUrl) {
+          finalImageUrl = uploadedImageUrl;
         } else {
-          console.warn('Image storage upload error:', imageUploadError);
+          setIsPublishing(false);
+          alert(`Image upload failed: ${imageUploadError || 'Unknown error'}`);
+          return;
         }
       } else if (finalImageUrl && (finalImageUrl.startsWith('blob:') || finalImageUrl.startsWith('data:'))) {
         finalImageUrl = undefined;
@@ -376,7 +423,7 @@ export const CreatorPage: React.FC = () => {
   };
 
   // 1. Loading State
-  if (!isLoaded) {
+  if (!isLoaded || (isSignedIn && isAuthorizedEmail && isCheckingSession)) {
     return (
       <div className="min-h-screen bg-[#FFFEFB] flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-[#1A1A18] border-t-transparent rounded-full animate-spin" />
@@ -509,7 +556,7 @@ export const CreatorPage: React.FC = () => {
                 value={passkeyInput}
                 onChange={(e) => {
                   setPasskeyInput(e.target.value);
-                  setPasskeyError(false);
+                  setPasskeyError(null);
                 }}
                 className={`w-full px-4 py-3.5 rounded-xl border text-center text-lg tracking-widest font-mono font-bold transition-all outline-none ${
                   passkeyError
@@ -520,17 +567,18 @@ export const CreatorPage: React.FC = () => {
               />
               {passkeyError && (
                 <p className="text-xs text-rose-600 font-bold mt-2 text-center">
-                  Incorrect passkey. Please enter the correct passkey.
+                  {passkeyError}
                 </p>
               )}
             </div>
 
             <button
               type="submit"
-              className="w-full py-3.5 bg-[#1A1A18] hover:bg-[#333333] text-white rounded-xl font-bold text-sm tracking-wide transition-all shadow-md active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
+              disabled={isVerifyingPasskey}
+              className="w-full py-3.5 bg-[#1A1A18] hover:bg-[#333333] disabled:opacity-60 text-white rounded-xl font-bold text-sm tracking-wide transition-all shadow-md active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
             >
               <Unlock className="w-4 h-4" />
-              <span>Unlock Creator Studio</span>
+              <span>{isVerifyingPasskey ? 'Verifying...' : 'Unlock Creator Studio'}</span>
             </button>
           </form>
 
@@ -539,7 +587,10 @@ export const CreatorPage: React.FC = () => {
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Website
             </Link>
             <button
-              onClick={() => signOut()}
+              onClick={async () => {
+                await handleLockSession();
+                await signOut();
+              }}
               className="hover:text-rose-600 transition-colors"
             >
               Sign Out
@@ -1258,9 +1309,13 @@ export const CreatorPage: React.FC = () => {
 
               {prompts.length > 0 && (
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     if (confirm('Are you sure you want to remove all prompts?')) {
-                      resetPrompts();
+                      try {
+                        await resetPrompts();
+                      } catch (err: any) {
+                        alert(`Failed to reset prompts: ${err?.message || 'Unknown error'}`);
+                      }
                     }
                   }}
                   className="px-4 py-2 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold hover:bg-rose-100 transition-colors flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
@@ -1352,9 +1407,13 @@ export const CreatorPage: React.FC = () => {
                               <Eye className="w-3.5 h-3.5" />
                             </Link>
                             <button
-                              onClick={() => {
+                              onClick={async () => {
                                 if (confirm(`Delete prompt "${p.title}"?`)) {
-                                  deletePrompt(p.id);
+                                  try {
+                                    await deletePrompt(p.id);
+                                  } catch (err: any) {
+                                    alert(`Failed to delete prompt: ${err?.message || 'Unknown error'}`);
+                                  }
                                 }
                               }}
                               className="p-2 bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 rounded-lg transition-colors cursor-pointer"

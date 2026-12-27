@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { PromptItem } from '../types';
+import { uploadMediaToR2, type GetAuthToken } from './cloudflareR2';
 
 const rawUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
 const supabaseUrl =
@@ -29,60 +30,17 @@ export const supabase = createClient(
 );
 
 /**
- * Uploads a video or image file from the device.
- * For videos, uploads directly to Cloudflare R2 (bucket: prompt-videos) with zero storage load on DB.
- * For images, uploads to Cloudflare CDN / Supabase storage bucket 'prompt-media'.
- * Returns the permanent public CDN URL of the media.
+ * Uploads a video or image file via authenticated server-signed Cloudflare R2
+ * presigned PUT URLs (/api/r2/presign). Never exposes R2 credentials or allows
+ * anonymous storage writes in the browser.
  */
 export async function uploadMediaToSupabase(
   file: File,
   folder: 'videos' | 'images' = 'videos',
-  onProgress?: (percent: number) => void
+  onProgress?: (percent: number) => void,
+  getToken?: GetAuthToken
 ): Promise<{ url: string | null; error: string | null }> {
-  try {
-    // If uploading a video, prioritize Cloudflare R2 CDN directly
-    if (folder === 'videos') {
-      try {
-        const { uploadVideoToR2 } = await import('./cloudflareR2');
-        const r2Result = await uploadVideoToR2(file, onProgress);
-        if (r2Result.url) {
-          return r2Result;
-        }
-        console.warn('R2 upload fallback notice:', r2Result.error);
-      } catch (r2Err) {
-        console.warn('R2 import/upload error, falling back to storage:', r2Err);
-      }
-    }
-
-    const fileExt = file.name.split('.').pop() || 'mp4';
-    const cleanFileName = file.name
-      .replace(/\.[^/.]+$/, '')
-      .replace(/[^a-zA-Z0-9_-]/g, '_');
-    const fileName = `${Date.now()}_${cleanFileName}.${fileExt}`;
-    const filePath = `${folder}/${fileName}`;
-
-    // Attempt upload to Supabase storage bucket 'prompt-media'
-    const { error: uploadError } = await supabase.storage
-      .from('prompt-media')
-      .upload(filePath, file, {
-        cacheControl: '3600',
-        upsert: true,
-        contentType: file.type || (folder === 'videos' ? 'video/mp4' : 'image/jpeg'),
-      });
-
-    if (uploadError) {
-      console.warn('Storage bucket upload notice:', uploadError.message);
-      return { url: null, error: uploadError.message };
-    }
-
-    const { data: publicUrlData } = supabase.storage
-      .from('prompt-media')
-      .getPublicUrl(filePath);
-
-    return { url: publicUrlData.publicUrl, error: null };
-  } catch (err: any) {
-    return { url: null, error: err?.message || 'Upload failed' };
-  }
+  return uploadMediaToR2(file, folder, getToken, onProgress);
 }
 
 /**

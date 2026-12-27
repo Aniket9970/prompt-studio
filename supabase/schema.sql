@@ -106,43 +106,35 @@ CREATE POLICY "Users can view their own favorites"
         OR (auth.role() = 'authenticated' AND (auth.uid())::text = user_id)
     );
 
--- 8. Mutation Policies (Restricted & Authenticated)
+-- 8. Mutation Policies (Strictly Service-Role Server-Side Only for Catalog & Storage)
 
--- Prompts: Writes restricted to authenticated creators / service role / admin
+-- Prompts: All INSERT / UPDATE / DELETE mutations run exclusively through our
+-- authenticated Vercel server API (/api/prompts) using SUPABASE_SERVICE_ROLE_KEY.
+-- Uses modern TO service_role clauses (never deprecated auth.role()).
 DROP POLICY IF EXISTS "Allow insert for prompts" ON public.prompts;
 DROP POLICY IF EXISTS "Authorized creators can insert prompts" ON public.prompts;
-CREATE POLICY "Authorized creators can insert prompts" 
+DROP POLICY IF EXISTS "Service role can insert prompts" ON public.prompts;
+CREATE POLICY "Service role can insert prompts" 
     ON public.prompts FOR INSERT 
-    WITH CHECK (
-        auth.role() = 'authenticated'
-        OR auth.role() = 'service_role'
-        OR auth.jwt() ->> 'email' = 'aniketkhatkhede123@gmail.com'
-    );
+    TO service_role
+    WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Allow update for prompts" ON public.prompts;
 DROP POLICY IF EXISTS "Authorized creators can update prompts" ON public.prompts;
-CREATE POLICY "Authorized creators can update prompts" 
+DROP POLICY IF EXISTS "Service role can update prompts" ON public.prompts;
+CREATE POLICY "Service role can update prompts" 
     ON public.prompts FOR UPDATE 
-    USING (
-        auth.role() = 'authenticated'
-        OR auth.role() = 'service_role'
-        OR auth.jwt() ->> 'email' = 'aniketkhatkhede123@gmail.com'
-    )
-    WITH CHECK (
-        auth.role() = 'authenticated'
-        OR auth.role() = 'service_role'
-        OR auth.jwt() ->> 'email' = 'aniketkhatkhede123@gmail.com'
-    );
+    TO service_role
+    USING (true)
+    WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Allow delete for prompts" ON public.prompts;
 DROP POLICY IF EXISTS "Authorized creators can delete prompts" ON public.prompts;
-CREATE POLICY "Authorized creators can delete prompts" 
+DROP POLICY IF EXISTS "Service role can delete prompts" ON public.prompts;
+CREATE POLICY "Service role can delete prompts" 
     ON public.prompts FOR DELETE 
-    USING (
-        auth.role() = 'authenticated'
-        OR auth.role() = 'service_role'
-        OR auth.jwt() ->> 'email' = 'aniketkhatkhede123@gmail.com'
-    );
+    TO service_role
+    USING (true);
 
 -- Reviews: Insert restricted to authenticated user matching user_id
 DROP POLICY IF EXISTS "Allow insert for reviews" ON public.reviews;
@@ -214,31 +206,28 @@ CREATE POLICY "Allow public download of prompt-media"
     ON storage.objects FOR SELECT
     USING (bucket_id = 'prompt-media');
 
--- Public upload: Permitted for prompt submissions, but delete and update restricted
+-- Storage writes: Strictly restricted to service_role (never allow anonymous public uploads)
+DROP POLICY IF EXISTS "Public media upload" ON storage.objects;
 DROP POLICY IF EXISTS "Allow public upload of prompt-media" ON storage.objects;
 DROP POLICY IF EXISTS "Allow authorized upload of prompt-media" ON storage.objects;
-CREATE POLICY "Allow authorized upload of prompt-media"
+DROP POLICY IF EXISTS "Service role can upload prompt-media" ON storage.objects;
+CREATE POLICY "Service role can upload prompt-media"
     ON storage.objects FOR INSERT
-    WITH CHECK (
-        bucket_id = 'prompt-media' 
-        AND (auth.role() = 'authenticated' OR auth.role() = 'service_role' OR auth.role() = 'anon')
-    );
+    TO service_role
+    WITH CHECK (bucket_id = 'prompt-media');
 
--- Delete & Update: NEVER allow unconstrained public anonymous deletion of storage files
 DROP POLICY IF EXISTS "Allow update of prompt-media" ON storage.objects;
 DROP POLICY IF EXISTS "Allow authorized update of prompt-media" ON storage.objects;
-CREATE POLICY "Allow authorized update of prompt-media"
+DROP POLICY IF EXISTS "Service role can update prompt-media" ON storage.objects;
+CREATE POLICY "Service role can update prompt-media"
     ON storage.objects FOR UPDATE
-    USING (
-        bucket_id = 'prompt-media' 
-        AND (auth.role() = 'authenticated' OR auth.role() = 'service_role')
-    );
+    TO service_role
+    USING (bucket_id = 'prompt-media');
 
 DROP POLICY IF EXISTS "Allow delete of prompt-media" ON storage.objects;
 DROP POLICY IF EXISTS "Allow authorized delete of prompt-media" ON storage.objects;
-CREATE POLICY "Allow authorized delete of prompt-media"
+DROP POLICY IF EXISTS "Service role can delete prompt-media" ON storage.objects;
+CREATE POLICY "Service role can delete prompt-media"
     ON storage.objects FOR DELETE
-    USING (
-        bucket_id = 'prompt-media' 
-        AND (auth.role() = 'authenticated' OR auth.role() = 'service_role')
-    );
+    TO service_role
+    USING (bucket_id = 'prompt-media');

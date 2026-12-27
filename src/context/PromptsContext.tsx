@@ -1,11 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useAuth } from '@clerk/react';
 import { PromptItem, Creator } from '../types';
 import { promptItems as initialDummyPrompts } from '../data/prompts';
 import {
   supabase,
   isSupabaseConfigured,
   mapRowToPrompt,
-  mapPromptToRow,
 } from '../lib/supabase';
 import {
   getCachedVideo,
@@ -54,6 +54,7 @@ export const PERMANENTLY_EXCLUDED_IDS = [
   'cb090fcf-9f6c-45ee-9dd5-820a7dcef230',
   'd044676f-9179-4394-b70c-c2f914501437', // Unwanted 'hello' / 'sdfg'
   'e05f043f-9092-49f2-b747-60e5b34f024a', // Unwanted 'Cloudflare R2 Test Prompt'
+  'f7e4d51a-12ec-426d-97ef-57cce5149152', // SaaS Pricing Page That Converts
 ];
 
 export const PERMANENTLY_EXCLUDED_TITLES = [
@@ -65,6 +66,7 @@ export const PERMANENTLY_EXCLUDED_TITLES = [
 ];
 
 export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { getToken } = useAuth();
   const [prompts, setPrompts] = useState<PromptItem[]>(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
@@ -358,7 +360,16 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, [fetchPromptsFromSupabase]);
 
-  // Add new prompt to Supabase backend
+  const getApiHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    try {
+      const token = await getToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    } catch {}
+    return headers;
+  }, [getToken]);
+
+  // Add new prompt via authenticated server-side /api/prompts endpoint
   const addPrompt = async (
     promptData: Partial<PromptItem> & {
       title: string;
@@ -367,67 +378,37 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
       category: string;
     }
   ): Promise<PromptItem> => {
-    const slug = promptData.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-
-    // Fallback local template
-    let newPrompt: PromptItem = {
-      id: `${slug || 'prompt'}-${Date.now()}`,
-      title: promptData.title,
-      description: promptData.description,
-      model: promptData.model || 'AI APP',
-      typeLabel: promptData.typeLabel || 'Interactive App',
-      creator: DEFAULT_STUDIO_CREATOR,
-      price: promptData.price !== undefined ? promptData.price : 'Free',
-      category: promptData.category,
-      imageUrl: promptData.imageUrl,
-      previewVideo: promptData.previewVideo,
-      rating: 5.0,
-      reviewsCount: 0,
-      downloads: '1',
-      uses: '1',
-      likes: 1,
-      isPopular: promptData.isPopular ?? true,
-      isRecent: true,
-      keyFeatures:
-        promptData.keyFeatures && promptData.keyFeatures.length > 0
-          ? promptData.keyFeatures
-          : [
-              { title: 'Optimized Workflow', subtitle: 'Verified high-fidelity instructions.', icon: 'Sparkles' },
-              { title: 'Clean Architecture', subtitle: 'Modern standards & tested code quality.', icon: 'Check' },
-              { title: 'One-Click Deploy', subtitle: 'Ready for production environments.', icon: 'Zap' },
-            ],
-      promptTemplate: promptData.promptTemplate,
-      promptSnippet: promptData.promptTemplate.slice(0, 140) + '...',
-    };
-
-    if (isSupabaseConfigured) {
-      try {
-        const rowPayload = mapPromptToRow(promptData);
-        const { data, error } = await supabase
-          .from('prompts')
-          .insert([rowPayload])
-          .select()
-          .single();
-
-        if (error) {
-          console.warn('Supabase insert notice:', error.message);
-        } else if (data) {
-          newPrompt = mapRowToPrompt(data);
-        }
-      } catch (err) {
-        console.warn('Failed to save prompt to Supabase:', err);
-      }
+    const headers = await getApiHeaders();
+    const res = await fetch('/api/prompts', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers,
+      body: JSON.stringify({ prompt: promptData }),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || !payload?.data) {
+      throw new Error(payload?.error || `Failed to save prompt (HTTP ${res.status}).`);
     }
 
-    setPrompts((prev) => [newPrompt, ...prev.filter((p) => p.id !== newPrompt.id)]);
-    return newPrompt;
+    const saved = mapRowToPrompt(payload.data);
+    setPrompts((prev) => [saved, ...prev.filter((p) => p.id !== saved.id)]);
+    return saved;
   };
 
-  // Delete prompt from Supabase backend
+  // Delete prompt (and linked R2 media) via authenticated server-side /api/prompts endpoint
   const deletePrompt = async (id: string): Promise<void> => {
+    const headers = await getApiHeaders();
+    const res = await fetch('/api/prompts', {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers,
+      body: JSON.stringify({ id }),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(payload?.error || `Failed to delete prompt (HTTP ${res.status}).`);
+    }
+
     try {
       const deletedIds: string[] = JSON.parse(
         localStorage.getItem('ps_deleted_prompt_ids') || '[]'
@@ -440,108 +421,47 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
       console.warn('Failed to store deleted prompt id:', e);
     }
 
-    // Find the prompt before removing to clean up its Cloudflare R2 video
-    const promptToDelete = prompts.find((p) => p.id === id);
-    if (promptToDelete?.previewVideo && promptToDelete.previewVideo.includes('r2.dev')) {
-      import('../lib/cloudflareR2')
-        .then(({ deleteVideoFromR2 }) => deleteVideoFromR2(promptToDelete.previewVideo!))
-        .catch((err) => console.warn('Could not clean up R2 video:', err));
-    }
-
     setPrompts((prev) => prev.filter((p) => p.id !== id));
-
-    if (isSupabaseConfigured) {
-      try {
-        const { error } = await supabase.from('prompts').delete().eq('id', id);
-        if (error) {
-          console.warn('Supabase delete error:', error.message);
-        }
-      } catch (err) {
-        console.warn('Failed to delete from Supabase:', err);
-      }
-    }
   };
 
-  // Update prompt in Supabase backend
+  // Update prompt (and clean up replaced R2 media) via authenticated server-side /api/prompts endpoint
   const updatePrompt = async (id: string, updated: Partial<PromptItem>): Promise<void> => {
-    // If the video is being replaced or removed, clean up the old video in Cloudflare R2
-    const currentPrompt = prompts.find((p) => p.id === id);
-    if (
-      updated.previewVideo !== undefined &&
-      currentPrompt?.previewVideo &&
-      currentPrompt.previewVideo !== updated.previewVideo &&
-      currentPrompt.previewVideo.includes('r2.dev')
-    ) {
-      import('../lib/cloudflareR2')
-        .then(({ deleteVideoFromR2 }) => deleteVideoFromR2(currentPrompt.previewVideo!))
-        .catch((err) => console.warn('Could not clean up replaced R2 video:', err));
+    const headers = await getApiHeaders();
+    const res = await fetch('/api/prompts', {
+      method: 'PATCH',
+      credentials: 'same-origin',
+      headers,
+      body: JSON.stringify({ id, updated }),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || !payload?.data) {
+      throw new Error(payload?.error || `Failed to update prompt (HTTP ${res.status}).`);
     }
 
+    const updatedPrompt = mapRowToPrompt(payload.data);
     setPrompts((prev) =>
-      prev.map((p) => {
-        if (p.id !== id) return p;
-        return {
-          ...p,
-          ...updated,
-          creator: updated.creator || p.creator || DEFAULT_STUDIO_CREATOR,
-        };
-      })
+      prev.map((p) => (p.id === id ? updatedPrompt : p))
     );
-
-    if (isSupabaseConfigured) {
-      try {
-        const payload: any = {};
-        if (updated.title !== undefined) payload.title = updated.title;
-        if (updated.description !== undefined) payload.description = updated.description;
-        if (updated.category !== undefined) payload.category = updated.category;
-        if (updated.model !== undefined) payload.model = updated.model;
-        if (updated.price !== undefined) {
-          payload.price = typeof updated.price === 'number' ? updated.price : 0;
-          payload.is_free = updated.price === 'Free';
-        }
-        if (updated.imageUrl !== undefined) payload.image_url = updated.imageUrl || null;
-        if (updated.previewVideo !== undefined) payload.preview_video = updated.previewVideo || null;
-        if (updated.promptTemplate !== undefined) {
-          payload.prompt_template = updated.promptTemplate;
-          payload.prompt_snippet = updated.promptTemplate.slice(0, 140) + '...';
-        }
-        if (updated.typeLabel !== undefined) payload.type_label = updated.typeLabel;
-        if (updated.isPopular !== undefined) payload.is_popular = updated.isPopular;
-        if (updated.creator?.name !== undefined) payload.creator_name = updated.creator.name;
-        if (updated.creator?.handle !== undefined) {
-          payload.creator_handle = updated.creator.handle.replace(/^@+/, '');
-        }
-        if (updated.keyFeatures !== undefined) payload.key_features = updated.keyFeatures;
-        payload.updated_at = new Date().toISOString();
-
-        const { error } = await supabase
-          .from('prompts')
-          .update(payload)
-          .eq('id', id);
-
-        if (error) {
-          console.warn('Supabase update notice:', error.message);
-        }
-      } catch (err) {
-        console.warn('Failed to update in Supabase:', err);
-      }
-    }
   };
 
-  // Clear all prompts
+  // Clear all prompts (requires explicit server-side creator authentication)
   const resetPrompts = async (): Promise<void> => {
+    const headers = await getApiHeaders();
+    const res = await fetch('/api/prompts', {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers,
+      body: JSON.stringify({ confirmReset: 'DELETE_ALL_PROMPTS' }),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(payload?.error || `Failed to reset prompts (HTTP ${res.status}).`);
+    }
+
     setPrompts([]);
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {}
-
-    if (isSupabaseConfigured) {
-      try {
-        await supabase.from('prompts').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      } catch (err) {
-        console.warn('Failed to clear Supabase table:', err);
-      }
-    }
   };
 
   const getPromptById = (id: string) => {
@@ -572,25 +492,10 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
         })
       );
 
-      // Best effort update in Supabase
+      // Best effort increment via restricted SECURITY DEFINER RPC (no direct public table UPDATE)
       if (isSupabaseConfigured) {
         Promise.resolve(
-          supabase
-            .rpc('increment_prompt_uses', { prompt_id: id })
-            .then(({ error }) => {
-              if (error) {
-                // Fallback to fetch current uses then increment
-                supabase
-                  .from('prompts')
-                  .select('uses')
-                  .eq('id', id)
-                  .single()
-                  .then(({ data }) => {
-                    const num = parseInt(data?.uses || '0', 10) || 0;
-                    supabase.from('prompts').update({ uses: String(num + 1) }).eq('id', id);
-                  });
-              }
-            })
+          supabase.rpc('increment_prompt_uses', { prompt_id: id })
         ).catch(() => {});
       }
     } catch (e) {
