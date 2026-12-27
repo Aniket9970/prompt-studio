@@ -41,7 +41,7 @@ export function getAuthorizedEmails(): string[] {
   ).trim();
   return raw
     .split(',')
-    .map((e) => e.trim().toLowerCase())
+    .map((e) => e.trim().replace(/^['"]+|['"]+$/g, '').trim().toLowerCase())
     .filter(Boolean);
 }
 
@@ -304,16 +304,25 @@ async function verifyClerkBearerToken(
     return { ok: false, status: 401, error: 'Unauthenticated user.' };
   }
 
-  // Look up authoritative verified emails directly from Clerk Backend API
+  // Look up authoritative primary/verified emails directly from Clerk Backend API
   let matchedEmail = '';
+  let primaryEmail = '';
+  let emailCount = 0;
+  const allowed = new Set(getAuthorizedEmails());
   try {
     const clerk = createClerkClient({ secretKey: clerkSecretKey });
     const user = await clerk.users.getUser(userId);
-    const allowed = new Set(getAuthorizedEmails());
-    for (const addr of user.emailAddresses || []) {
+    const addrs = user.emailAddresses || [];
+    emailCount = addrs.length;
+    const primaryObj = addrs.find((a) => a.id === user.primaryEmailAddressId) || addrs[0];
+    primaryEmail = primaryObj?.emailAddress?.toLowerCase().trim() || '';
+
+    for (const addr of addrs) {
       const normalized = addr.emailAddress.toLowerCase().trim();
-      const isVerified = addr.verification?.status === 'verified';
-      if (isVerified && allowed.has(normalized)) {
+      const isPrimaryOrVerified =
+        addr.id === user.primaryEmailAddressId ||
+        addr.verification?.status === 'verified';
+      if (isPrimaryOrVerified && allowed.has(normalized)) {
         matchedEmail = normalized;
         break;
       }
@@ -323,7 +332,17 @@ async function verifyClerkBearerToken(
   }
 
   if (!matchedEmail) {
-    return { ok: false, status: 403, error: 'Account is not authorized for Creator Studio.' };
+    console.warn('[creator-auth] unauthorized email:', {
+      userId,
+      primaryEmail,
+      emailCount,
+      allowedCount: allowed.size,
+    });
+    return {
+      ok: false,
+      status: 403,
+      error: `Account (${primaryEmail || 'unknown'}) is not authorized for Creator Studio. Verify AUTHORIZED_CREATOR_EMAIL in Vercel matches this exact email with no typos or extra characters.`,
+    };
   }
 
   const passkeyVerified = verifySignedSessionCookie(req, userId);
