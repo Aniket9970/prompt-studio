@@ -289,26 +289,10 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return prompt;
         });
 
-        // Ensure built-in initial prompts (e.g. Anchor AI Landing) are merged so no curated prompts are lost
-        const combinedPrompts = [...mappedPrompts];
-        initialDummyPrompts.forEach((initPrompt) => {
-          const initId = String(initPrompt.id);
-          const initTitle = (initPrompt.title || '').toLowerCase().trim();
-          if (PERMANENTLY_EXCLUDED_IDS.includes(initId) || deletedIds.includes(initId)) return;
-          if (PERMANENTLY_EXCLUDED_TITLES.includes(initTitle)) return;
-          const exists = combinedPrompts.some(
-            (p) =>
-              p.id === initPrompt.id ||
-              p.title.toLowerCase() === initPrompt.title.toLowerCase()
-          );
-          if (!exists) {
-            combinedPrompts.push(initPrompt);
-          }
-        });
-
+        // Supabase is the single source of truth when live — never re-inject deleted items from initialDummyPrompts.
         // Instantly render all prompts to screen (preserving any previewVideo already fetched)
         setPrompts((prev) => {
-          return combinedPrompts.map((newP) => {
+          return mappedPrompts.map((newP) => {
             const existing = prev.find((p) => p.id === newP.id);
             if (existing?.previewVideo && !existing.previewVideo.startsWith('data:')) {
               return { ...newP, previewVideo: existing.previewVideo };
@@ -319,7 +303,7 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setIsLoading(false);
 
         // Step 2: Queue only prompts that still lack a video into worker pool
-        combinedPrompts.forEach((p) => {
+        mappedPrompts.forEach((p) => {
           const id = String(p.id);
           if (p.previewVideo) {
             fetchedVideosSetRef.current.add(id);
