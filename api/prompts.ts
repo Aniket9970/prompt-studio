@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authenticateCreator, setNoStoreHeaders } from './_lib/auth';
-import { deleteR2Object } from './_lib/r2';
-import { getSupabaseAdmin, mapPromptPayloadToRow } from './_lib/supabaseAdmin';
+import { authenticateCreator, setNoStoreHeaders } from './_lib/auth.js';
+import { deleteR2Object } from './_lib/r2.js';
+import { getSupabaseAdmin, mapPromptPayloadToRow } from './_lib/supabaseAdmin.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   setNoStoreHeaders(res);

@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authenticateCreator, setNoStoreHeaders } from '../_lib/auth';
-import { createPresignedR2Upload } from '../_lib/r2';
+import { authenticateCreator, setNoStoreHeaders } from '../_lib/auth.js';
+import { createPresignedR2Upload } from '../_lib/r2.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   setNoStoreHeaders(res);

@@ -6,8 +6,8 @@ import {
   isPasskeyConfigured,
   setNoStoreHeaders,
   verifyCreatorPasskey,
-} from '../_lib/auth';
-import { getR2Config } from '../_lib/r2';
+} from '../_lib/auth.js';
+import { getR2Config } from '../_lib/r2.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   setNoStoreHeaders(res);
