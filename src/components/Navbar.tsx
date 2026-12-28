@@ -424,22 +424,19 @@ export const Navbar: React.FC = () => {
                   </AnimatePresence>
                 </div>
 
-                {/* Glowing avatar ring for Pro / Lifetime members */}
-                <div
-                  className={`relative rounded-full ${
-                    isPro
-                      ? isLifetime
-                        ? 'ring-2 ring-amber-300/75 shadow-[0_0_16px_rgba(229,192,123,0.45)]'
-                        : 'ring-2 ring-signal/75 shadow-[0_0_16px_rgba(110,155,255,0.48)]'
-                      : ''
-                  }`}
-                >
+                {/* Concentric avatar ring aligned directly to Clerk's 36px circular trigger */}
+                <div className="relative w-9 h-9 shrink-0 rounded-full flex items-center justify-center">
                   <UserButton
                     appearance={{
                       elements: {
-                        userButtonAvatarBox: isPro
-                          ? 'w-9 h-9 border border-transparent'
-                          : 'w-9 h-9 border border-hairline',
+                        rootBox: 'w-9 h-9 flex items-center justify-center shrink-0',
+                        userButtonBox: 'w-9 h-9 flex items-center justify-center',
+                        userButtonTrigger: isPro
+                          ? isLifetime
+                            ? 'w-9 h-9 rounded-full p-0 flex items-center justify-center ring-2 ring-amber-300/80 ring-offset-2 ring-offset-canvas shadow-[0_0_14px_rgba(229,192,123,0.42)] focus:shadow-none'
+                            : 'w-9 h-9 rounded-full p-0 flex items-center justify-center ring-2 ring-signal/80 ring-offset-2 ring-offset-canvas shadow-[0_0_14px_rgba(110,155,255,0.45)] focus:shadow-none'
+                          : 'w-9 h-9 rounded-full p-0 flex items-center justify-center ring-1 ring-hairline focus:shadow-none',
+                        userButtonAvatarBox: 'w-9 h-9 rounded-full',
                       },
                     }}
                   />

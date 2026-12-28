@@ -46,14 +46,14 @@ export const TrendingSection: React.FC = () => {
   if (trendingPrompts.length === 0) return null;
 
   const activePrompt = trendingPrompts[selectedIndex] || trendingPrompts[0];
-  const activeUnlocked = canCopyFullPrompt(activePrompt, subscription.hasProAccess);
+  const activeUnlocked = canCopyFullPrompt(activePrompt, subscription.hasProAccess, Boolean(isSignedIn));
   const activeIsSample = isOpenSamplePrompt(activePrompt);
+  const activeHasFullCopyLabel = Boolean(subscription.hasProAccess || isSignedIn || !activeIsSample);
 
   const handleCopy = (e: React.MouseEvent, id: string, text: string, isSample: boolean) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isSample && !subscription.hasProAccess) return;
-    if (!isSample && !isSignedIn) {
+    if (!isSample && !isSignedIn && !subscription.hasProAccess) {
       openSignIn();
       return;
     }
@@ -169,7 +169,7 @@ export const TrendingSection: React.FC = () => {
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5" />
-                        <span>Copy Sample</span>
+                        <span>{activeHasFullCopyLabel ? 'Copy Full Prompt' : 'Copy Sample'}</span>
                       </>
                     )}
                   </button>

@@ -15,7 +15,8 @@ export function isOpenSamplePrompt(
 
 export function canCopyFullPrompt(
   prompt?: { id?: string; title?: string } | null,
-  hasProAccess = false
+  hasProAccess = false,
+  isSignedIn = false
 ): boolean {
-  return hasProAccess || isOpenSamplePrompt(prompt);
+  return Boolean(isSignedIn || hasProAccess || isOpenSamplePrompt(prompt));
 }

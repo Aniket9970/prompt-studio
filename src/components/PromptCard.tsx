@@ -25,8 +25,17 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt, variant = 'grid'
 
   const favorited = isFavorite(prompt.id);
   const isSample = isOpenSamplePrompt(prompt);
-  const isUnlocked = canCopyFullPrompt(prompt, subscription.hasProAccess);
-  const badgeLabel = isSample ? 'SAMPLE' : 'PRO';
+  const isUnlocked = canCopyFullPrompt(prompt, subscription.hasProAccess, Boolean(isSignedIn));
+  const hasFullCopyLabel = Boolean(subscription.hasProAccess || isSignedIn || !isSample);
+  const badgeLabel = subscription.hasProAccess
+    ? subscription.plan === 'lifetime'
+      ? '∞'
+      : 'PRO'
+    : isSample
+    ? 'SAMPLE'
+    : isSignedIn
+    ? 'FREE'
+    : 'PRO';
   const promptUrl = getPromptUrl(prompt);
 
   const handleToggleFavorite = (e: React.MouseEvent) => {
@@ -41,7 +50,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt, variant = 'grid'
 
     if (!isUnlocked) return;
 
-    if (!isSample && !isSignedIn) {
+    if (!isSample && !isSignedIn && !subscription.hasProAccess) {
       openSignIn();
       return;
     }
@@ -206,7 +215,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt, variant = 'grid'
             ) : (
               <>
                 <Copy className="w-3.5 h-3.5" />
-                <span>Copy Sample</span>
+                <span>{hasFullCopyLabel ? 'Copy Full Prompt' : 'Copy Sample'}</span>
               </>
             )}
           </button>

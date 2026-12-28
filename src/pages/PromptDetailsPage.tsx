@@ -31,7 +31,7 @@ import { useFavorites } from '../context/FavoritesContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useAuth, useClerk } from '@clerk/react';
 import { getSafeMediaUrl, extractPromptId, getPromptUrl, isSafeUrl } from '../lib/utils';
-import { FREE_SAMPLE_PROMPT_ID, canCopyFullPrompt, isOpenSamplePrompt } from '../lib/access';
+import { canCopyFullPrompt, isOpenSamplePrompt } from '../lib/access';
 import { SEO } from '../components/SEO';
 
 type PreviewDevice = 'video' | 'desktop' | 'tablet' | 'phone';
@@ -210,8 +210,17 @@ export const PromptDetailsPage: React.FC = () => {
   }
 
   const isSample = isOpenSamplePrompt(prompt);
-  const isUnlocked = canCopyFullPrompt(prompt, subscription.hasProAccess);
-  const badgeLabel = isSample ? 'OPEN SAMPLE' : 'PRO';
+  const isUnlocked = canCopyFullPrompt(prompt, subscription.hasProAccess, Boolean(isSignedIn));
+  const hasFullCopyLabel = Boolean(subscription.hasProAccess || isSignedIn || !isSample);
+  const badgeLabel = subscription.hasProAccess
+    ? subscription.plan === 'lifetime'
+      ? 'UNLIMITED'
+      : 'PRO'
+    : isSample
+    ? 'OPEN SAMPLE'
+    : isSignedIn
+    ? 'FREE'
+    : 'PRO';
   const fullPromptText = prompt.promptTemplate || prompt.promptSnippet || prompt.description;
   const snippetText = prompt.promptSnippet || fullPromptText.slice(0, 600);
   const favorited = isFavorite(prompt.id);
@@ -223,10 +232,10 @@ export const PromptDetailsPage: React.FC = () => {
   const requireAuthAndCopy = (text: string, label: string, toastMsg?: string) => {
     if (!isUnlocked) {
       setShowUpgradePrompt(true);
-      showToast('Unlock this prompt with Studio Pro — 1 month free, no card required.');
+      showToast('Log in to copy free — or unlock Studio Pro.');
       return;
     }
-    if (!isSample && !isSignedIn) {
+    if (!isSample && !isSignedIn && !subscription.hasProAccess) {
       openSignIn();
       return;
     }
@@ -546,7 +555,17 @@ export const PromptDetailsPage: React.FC = () => {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted">Access</span>
-                        <span className="font-medium text-ink">{isSample ? 'Open Sample' : 'Pro / Unlimited'}</span>
+                        <span className="font-medium text-ink">
+                          {subscription.hasProAccess
+                            ? subscription.plan === 'lifetime'
+                              ? 'Unlimited'
+                              : 'Studio Pro'
+                            : isSignedIn
+                            ? 'Free (Signed in)'
+                            : isSample
+                            ? 'Open Sample'
+                            : 'Studio Pro / Free Login'}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted">Format</span>
@@ -604,7 +623,9 @@ export const PromptDetailsPage: React.FC = () => {
                         requireAuthAndCopy(
                           fullPromptText,
                           'full',
-                          'Full sample prompt copied to clipboard'
+                          hasFullCopyLabel
+                            ? 'Full prompt copied to clipboard'
+                            : 'Sample prompt copied to clipboard'
                         )
                       }
                       className={`flex-1 h-11 px-4 rounded-l-full text-sm font-medium inline-flex items-center justify-center gap-2 transition-standard ${
@@ -621,7 +642,7 @@ export const PromptDetailsPage: React.FC = () => {
                       ) : (
                         <>
                           <Copy className="w-4 h-4" />
-                          <span>Copy Sample Prompt</span>
+                          <span>{hasFullCopyLabel ? 'Copy Full Prompt' : 'Copy Sample Prompt'}</span>
                         </>
                       )}
                     </button>
@@ -702,19 +723,34 @@ export const PromptDetailsPage: React.FC = () => {
                 {!subscription.hasProAccess && showUpgradePrompt && (
                   <div className="mt-3 p-3.5 rounded-xl bg-surface border border-hairline text-xs space-y-2.5">
                     <p className="text-ink font-medium leading-snug">
-                      Upgrade to Studio Pro or Unlimited to unlock every prompt &amp; code package.
+                      {!isSignedIn
+                        ? 'Log in to unlock & copy prompts free right now — or start Studio Pro.'
+                        : 'Upgrade to Studio Pro or Unlimited for full source code packages.'}
                     </p>
                     <p className="text-muted leading-relaxed">
-                      Start with 1 month free — no credit card required — then $9/month, or go Unlimited once for $149.
+                      {!isSignedIn
+                        ? 'Prompts are currently free for signed-in accounts. Studio Pro adds full code downloads.'
+                        : 'Start with 1 month free — no credit card required — then $9/month, or go Unlimited once for $149.'}
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                      <Link
-                        to="/checkout?plan=pro"
-                        className="h-8 px-3.5 rounded-full bg-ink text-canvas font-medium inline-flex items-center gap-1 hover:opacity-90 transition-standard"
-                      >
-                        <span>Start Free Month</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </Link>
+                      {!isSignedIn ? (
+                        <button
+                          type="button"
+                          onClick={() => openSignIn()}
+                          className="h-8 px-3.5 rounded-full bg-ink text-canvas font-medium inline-flex items-center gap-1 hover:opacity-90 transition-standard"
+                        >
+                          <span>Log in Free</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </button>
+                      ) : (
+                        <Link
+                          to="/checkout?plan=pro"
+                          className="h-8 px-3.5 rounded-full bg-ink text-canvas font-medium inline-flex items-center gap-1 hover:opacity-90 transition-standard"
+                        >
+                          <span>Start Free Month</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </Link>
+                      )}
                       <Link
                         to="/#pricing"
                         className="h-8 px-3.5 rounded-full border border-hairline bg-elevated text-ink font-medium inline-flex items-center hover:bg-canvas transition-standard"
@@ -873,21 +909,22 @@ export const PromptDetailsPage: React.FC = () => {
                     Unlock this Master Prompt
                   </h3>
                   <p className="text-sm text-[#9FA6B5] max-w-md mb-6">
-                    Start with 1 month of Studio Pro free (no credit card required, then $9/mo) to unlock {prompt.title} and every other build.
+                    Log in to unlock and copy {prompt.title} for free right now — or start Studio Pro for full source code packages.
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-3">
-                    <Link
-                      to="/checkout?plan=pro"
+                    <button
+                      type="button"
+                      onClick={() => openSignIn()}
                       className="h-11 px-6 rounded-full bg-[#F7F6F2] text-[#141413] text-xs font-medium inline-flex items-center gap-2 hover:bg-white transition-standard"
                     >
-                      <span>Start 1 Month Free</span>
+                      <span>Log in to Unlock Free</span>
                       <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    </button>
                     <Link
-                      to={`/prompt/solaire-atlas-world-horizons-3d-gallery--${FREE_SAMPLE_PROMPT_ID}`}
+                      to="/checkout?plan=pro"
                       className="h-11 px-5 rounded-full border border-white/20 text-white text-xs font-medium inline-flex items-center hover:bg-white/10 transition-standard"
                     >
-                      Try Open Sample
+                      Studio Pro
                     </Link>
                   </div>
                 </div>
