@@ -14,10 +14,10 @@ import {
 } from '../lib/mediaCache';
 
 export const DEFAULT_STUDIO_CREATOR: Creator = {
-  name: 'PROMPT STUDIO',
-  handle: 'promptstudio',
+  name: 'propromptstudio',
+  handle: 'propromptstudio',
   avatarUrl: 'https://api.dicebear.com/7.x/identicon/svg?seed=promptstudio&backgroundColor=1a1a18',
-  followers: 'Official Studio',
+  followers: 'Studio Library',
   isVerified: true,
 };
 

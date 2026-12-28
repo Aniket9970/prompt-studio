@@ -92,7 +92,7 @@ export const Navbar: React.FC = () => {
 
   const navLinks = [
     { label: 'Library', path: '/browse' },
-    { label: 'Trending', path: '/#trending' },
+    { label: 'Previews', path: '/#trending' },
     { label: 'Architecture', path: '/#workflow' },
     { label: 'Sample', path: '/#sandbox' },
     { label: 'Pricing', path: '/#pricing' },

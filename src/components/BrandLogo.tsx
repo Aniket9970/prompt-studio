@@ -22,7 +22,7 @@ const WORDMARK_SIZES = {
 } as const;
 
 /**
- * ProPrompt Studio — Foundry Mark (Concept D)
+ * propromptstudio — Foundry Mark (Concept D)
  * 256x256 integer Swiss grid with SW-NE diagonal symmetry.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
@@ -39,7 +39,6 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   const primaryFill = isDark ? '#F4F4F5' : '#111113';
   const tileFill = isDark ? '#9A9AA6' : '#848892';
   const inkClass = isDark ? 'text-[#F4F4F5]' : 'text-[#111113]';
-  const mutedClass = isDark ? 'text-[#9A9AA6]' : 'text-[#646872]';
 
   const symbol = (
     <svg
@@ -47,7 +46,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       viewBox="0 0 256 256"
       fill="none"
       role="img"
-      aria-label="pro promptstudio Foundry Mark"
+      aria-label="propromptstudio Foundry Mark"
       className={`${SYMBOL_SIZES[size]} shrink-0 overflow-visible`}
     >
       <g>
@@ -78,10 +77,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       {symbol}
       <span
-        className={`inline-flex items-baseline font-display ${WORDMARK_SIZES[size]} leading-none tracking-[-0.03em] whitespace-nowrap`}
+        className={`font-display font-medium ${WORDMARK_SIZES[size]} leading-none tracking-[-0.03em] whitespace-nowrap ${inkClass}`}
       >
-        <span className={`font-normal ${mutedClass}`}>pro</span>
-        <span className={`font-medium ${inkClass}`}>promptstudio</span>
+        propromptstudio
       </span>
     </span>
   );

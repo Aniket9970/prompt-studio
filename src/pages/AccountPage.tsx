@@ -33,7 +33,7 @@ export const AccountPage: React.FC = () => {
 
   const { orders, deleteOrder, deletePromptFromOrder, clearOrders } = useCart();
   const { favorites } = useFavorites();
-  const { subscription, startStripeCheckout, openBillingPortal, actionError } = useSubscription();
+  const { subscription, openBillingPortal, actionError } = useSubscription();
   const [billingBusy, setBillingBusy] = useState(false);
   const { isSignedIn } = useAuth();
   const { user } = useUser();
@@ -547,10 +547,8 @@ export const AccountPage: React.FC = () => {
                     {subscription.status === 'active'
                       ? `Studio Pro ($9/month) active${periodEndLabel ? ` · Renews ${periodEndLabel}` : ''}`
                       : subscription.status === 'trialing'
-                      ? `Studio Pro · 1-Month Free Trial active${trialEndLabel ? ` through ${trialEndLabel}` : ''} (then $9/mo)`
-                      : subscription.status === 'expired'
-                      ? 'Your 1-month free trial has ended · Continue with Studio Pro for $9/month'
-                      : 'Free Account · Claim 1 month of Studio Pro free (no credit card required)'}
+                      ? `Studio Pro trial active${trialEndLabel ? ` through ${trialEndLabel}` : ''}`
+                      : 'Free Access · Studio Pro ($9/mo) & Unlimited ($149) checkout coming soon'}
                   </p>
                   {actionError && (
                     <p className="text-xs text-rose-400 mt-1.5">{actionError}</p>
@@ -575,49 +573,15 @@ export const AccountPage: React.FC = () => {
                         {billingBusy ? 'Opening...' : 'Manage Billing'}
                       </button>
                     </>
-                  ) : subscription.status === 'trialing' ? (
-                    <>
-                      <span className="px-3 py-1 bg-emerald-500/10 text-emerald-500 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] border border-emerald-500/25">
-                        Pro Trial Active
-                      </span>
-                      <button
-                        type="button"
-                        disabled={billingBusy}
-                        onClick={async () => {
-                          setBillingBusy(true);
-                          await startStripeCheckout();
-                          setBillingBusy(false);
-                        }}
-                        className="px-3.5 py-1 rounded-full bg-ink text-canvas text-xs font-medium hover:opacity-90 transition-standard"
-                      >
-                        {billingBusy ? 'Redirecting...' : 'Subscribe $9/mo'}
-                      </button>
-                    </>
-                  ) : subscription.trialEligible ? (
+                  ) : (
                     <>
                       <span className="px-3 py-1 bg-surface text-ink rounded-full font-mono text-[10px] uppercase tracking-[0.12em] border border-hairline">
                         Free Plan
                       </span>
-                      <Link
-                        to="/checkout?plan=pro"
-                        className="px-3.5 py-1 rounded-full bg-ink text-canvas text-xs font-medium hover:opacity-90 transition-standard"
-                      >
-                        Claim 1 Month Free
-                      </Link>
+                      <span className="px-3 py-1 bg-surface text-muted rounded-full font-mono text-[10px] uppercase tracking-[0.12em] border border-hairline">
+                        Pro Coming Soon
+                      </span>
                     </>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={billingBusy}
-                      onClick={async () => {
-                        setBillingBusy(true);
-                        await startStripeCheckout();
-                        setBillingBusy(false);
-                      }}
-                      className="px-4 py-1.5 rounded-full bg-ink text-canvas text-xs font-medium hover:opacity-90 transition-standard"
-                    >
-                      {billingBusy ? 'Redirecting...' : 'Subscribe $9/mo'}
-                    </button>
                   )}
                 </div>
               </div>

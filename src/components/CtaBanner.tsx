@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 
 export const CtaBanner: React.FC = () => {
@@ -15,23 +15,16 @@ export const CtaBanner: React.FC = () => {
           </h2>
 
           <p className="text-muted text-sm sm:text-base max-w-lg leading-relaxed mb-9">
-            Sign in to claim your first month of Studio Pro free (then $9/month) and copy verified 3D, WebGL, and motion prompts immediately.
+            Test our open Solaire Atlas Master Prompt free today, inspect every 16:9 build preview, and check back when paid plans open.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full sm:w-auto">
-            <Link
-              to="/#pricing"
-              className="h-11 px-7 rounded-full bg-ink text-canvas text-sm font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 transition-standard"
-            >
-              <span>Claim 1 Month Free</span>
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
+          <div className="flex items-center justify-center w-full sm:w-auto">
             <Link
               to="/browse"
-              className="h-11 px-7 rounded-full border border-hairline text-ink text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-surface transition-standard"
+              className="h-11 px-7 rounded-full bg-ink text-canvas text-sm font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 transition-standard w-full sm:w-auto"
             >
-              <span>Browse Library</span>
-              <ArrowRight className="w-4 h-4 text-muted" />
+              <span>Explore Library</span>
+              <ArrowUpRight className="w-4 h-4" />
             </Link>
           </div>
         </div>

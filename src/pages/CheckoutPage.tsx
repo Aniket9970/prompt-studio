@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CreditCard, Lock, Trash2, Check, ArrowRight, ShieldCheck, User } from 'lucide-react';
+import { CreditCard, Lock, Trash2, Check, ArrowRight, ShieldCheck, User, Clock } from 'lucide-react';
 import { SignInButton, useAuth, useUser } from '@clerk/react';
 import { useCart } from '../context/CartContext';
 import { useSubscription } from '../context/SubscriptionContext';
+import { FREE_SAMPLE_PROMPT_ID } from '../lib/access';
 import { PromptMediaThumbnail } from '../components/PromptMediaThumbnail';
 
 export const CheckoutPage: React.FC = () => {
@@ -50,6 +51,42 @@ export const CheckoutPage: React.FC = () => {
   const effectiveDiscount = isProTrialCheckout ? 9 : discount;
   const effectiveTotal = Math.max(0, effectiveSubtotal - effectiveDiscount);
   const isNoCardRequired = isProTrialCheckout || (!isProPaidStripeCheckout && effectiveTotal === 0);
+
+  if (isProPlanFlow) {
+    return (
+      <main className="min-h-[75vh] bg-canvas text-ink flex items-center justify-center px-4 py-16">
+        <div className="max-w-lg w-full rounded-[20px] bg-elevated border border-hairline p-8 sm:p-10 text-center card-shadow">
+          <div className="w-12 h-12 rounded-2xl bg-surface border border-hairline flex items-center justify-center text-muted mx-auto mb-5">
+            <Clock className="w-5 h-5" />
+          </div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-2">
+            {isLifetimeFlow ? 'Unlimited · $149 One-Time' : 'Studio Pro · $9/Month'}
+          </p>
+          <h1 className="font-display font-medium text-3xl tracking-[-0.03em] text-ink mb-3">
+            Paid plans are coming soon.
+          </h1>
+          <p className="text-sm text-muted leading-relaxed mb-7">
+            We are completing live payment verification so checkout works reliably before accepting orders. Meanwhile, you can explore all 16:9 previews and copy our open Solaire Atlas sample prompt free.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Link
+              to={`/prompt/solaire-atlas-world-horizons-3d-gallery--${FREE_SAMPLE_PROMPT_ID}`}
+              className="h-11 px-6 rounded-full bg-ink text-canvas text-sm font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 transition-standard w-full sm:w-auto"
+            >
+              <span>Open Free Sample</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <a
+              href="mailto:contact@propromptstudio.in?subject=Early%20Access%20-%20propromptstudio"
+              className="h-11 px-6 rounded-full border border-hairline bg-transparent text-ink text-sm font-medium inline-flex items-center justify-center hover:bg-surface transition-standard w-full sm:w-auto"
+            >
+              Email for Early Access
+            </a>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   const trialEndDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', {
     month: 'short',

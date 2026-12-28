@@ -10,8 +10,8 @@ export interface SEOProps {
   schema?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
-const DEFAULT_TITLE = 'ProPrompt Studio — Curated Marketplace for High-Performance AI Prompts';
-const DEFAULT_DESCRIPTION = 'Discover, buy, and use production-ready AI prompts for 3D WebGL, interactive web apps, Claude, Cursor, and ChatGPT. pro promptstudio is the curated studio for serious builders.';
+const DEFAULT_TITLE = 'propromptstudio — Curated 3D, WebGL & Motion AI Prompts';
+const DEFAULT_DESCRIPTION = 'Explore structured AI prompts for 3D WebGL, interactive web apps, Claude, Cursor, and Codex. propromptstudio is a curated prompt gallery for builders.';
 const SITE_URL = 'https://www.propromptstudio.in';
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 
@@ -24,7 +24,7 @@ export const SEO: React.FC<SEOProps> = ({
   type = 'website',
   schema,
 }) => {
-  const fullTitle = title ? `${title} | ProPrompt Studio` : DEFAULT_TITLE;
+  const fullTitle = title ? `${title} | propromptstudio` : DEFAULT_TITLE;
   const canonicalUrl = canonical
     ? (canonical.startsWith('http') ? canonical : `${SITE_URL}${canonical}`)
     : (typeof window !== 'undefined' ? window.location.href : SITE_URL);

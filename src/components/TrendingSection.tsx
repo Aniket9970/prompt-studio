@@ -1,13 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Copy, Check } from 'lucide-react';
+import { ArrowUpRight, Copy, Check, Lock, Download } from 'lucide-react';
 import { useAuth, useClerk } from '@clerk/react';
 import { usePrompts } from '../context/PromptsContext';
+import { useSubscription } from '../context/SubscriptionContext';
+import { canCopyFullPrompt, isOpenSamplePrompt } from '../lib/access';
 import { PromptMediaThumbnail } from './PromptMediaThumbnail';
 import { getPromptUrl } from '../lib/utils';
 
 export const TrendingSection: React.FC = () => {
-  const { prompts, getPromptPopularity, trackPromptCopy } = usePrompts();
+  const { prompts, isLoading, getPromptPopularity, trackPromptCopy } = usePrompts();
+  const { subscription } = useSubscription();
   const { isSignedIn } = useAuth();
   const { openSignIn } = useClerk();
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -23,14 +26,34 @@ export const TrendingSection: React.FC = () => {
       .slice(0, 5);
   }, [prompts, getPromptPopularity]);
 
+  if (isLoading) {
+    return (
+      <section
+        id="trending"
+        className="py-16 sm:py-24 bg-canvas border-b border-hairline scroll-mt-20 sm:scroll-mt-24"
+      >
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="h-10 w-64 rounded-lg bg-surface animate-pulse mb-10" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 aspect-video rounded-[16px] bg-surface border border-hairline animate-pulse" />
+            <div className="lg:col-span-5 rounded-[16px] bg-surface border border-hairline h-[340px] animate-pulse" />
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (trendingPrompts.length === 0) return null;
 
   const activePrompt = trendingPrompts[selectedIndex] || trendingPrompts[0];
+  const activeUnlocked = canCopyFullPrompt(activePrompt, subscription.hasProAccess);
+  const activeIsSample = isOpenSamplePrompt(activePrompt);
 
-  const handleCopy = (e: React.MouseEvent, id: string, text: string) => {
+  const handleCopy = (e: React.MouseEvent, id: string, text: string, isSample: boolean) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isSignedIn) {
+    if (!isSample && !subscription.hasProAccess) return;
+    if (!isSample && !isSignedIn) {
       openSignIn();
       return;
     }
@@ -50,7 +73,7 @@ export const TrendingSection: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
           <div>
             <h2 className="font-display font-medium text-3xl sm:text-5xl tracking-[-0.035em] leading-[1.02] text-ink">
-              Trending previews.
+              Featured previews.
             </h2>
           </div>
 
@@ -90,17 +113,16 @@ export const TrendingSection: React.FC = () => {
                 <span>{activePrompt.category}</span>
               </div>
 
-              <span className="absolute top-3.5 right-3.5 z-10 px-2.5 py-1 rounded-md bg-black/65 border border-white/15 text-white font-mono text-[10px] uppercase tracking-[0.12em] tabular-nums">
-                {typeof activePrompt.price === 'number' && activePrompt.price > 0
-                  ? `$${activePrompt.price}`
-                  : 'FREE'}
+              <span className="absolute top-3.5 right-3.5 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/65 border border-white/15 text-white font-mono text-[10px] uppercase tracking-[0.12em]">
+                <Download className="w-3 h-3" />
+                <span>{activeIsSample ? 'SAMPLE' : 'PRO'}</span>
               </span>
             </Link>
 
             <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-5 flex-1">
               <div className="min-w-0">
                 <p className="font-mono text-[11px] text-muted mb-1">
-                  {activePrompt.typeLabel || activePrompt.model} · @{activePrompt.creator.handle.replace(/^@+/, '')}
+                  {activePrompt.category} · {activeIsSample ? 'Open Sample' : 'Pro Preview'}
                 </p>
                 <h3 className="font-display font-medium text-2xl sm:text-[26px] tracking-[-0.03em] text-ink leading-tight mb-1.5">
                   <Link
@@ -116,35 +138,43 @@ export const TrendingSection: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={(e) =>
-                    handleCopy(
-                      e,
-                      activePrompt.id,
-                      activePrompt.promptTemplate ||
-                        activePrompt.promptSnippet ||
-                        activePrompt.description
-                    )
-                  }
-                  className={`h-10 px-4 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-standard ${
-                    copiedId === activePrompt.id
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-ink text-canvas hover:opacity-90'
-                  }`}
-                >
-                  {copiedId === activePrompt.id ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy Prompt</span>
-                    </>
-                  )}
-                </button>
+                {activeUnlocked ? (
+                  <button
+                    type="button"
+                    onClick={(e) =>
+                      handleCopy(
+                        e,
+                        activePrompt.id,
+                        activePrompt.promptTemplate ||
+                          activePrompt.promptSnippet ||
+                          activePrompt.description,
+                        activeIsSample
+                      )
+                    }
+                    className={`h-10 px-4 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-standard ${
+                      copiedId === activePrompt.id
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-ink text-canvas hover:opacity-90'
+                    }`}
+                  >
+                    {copiedId === activePrompt.id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy Sample</span>
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <span className="h-10 px-3.5 rounded-full border border-hairline bg-surface text-muted text-xs font-medium inline-flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Pro</span>
+                  </span>
+                )}
                 <Link
                   to={getPromptUrl(activePrompt)}
                   className="h-10 px-4 rounded-full border border-hairline bg-transparent text-ink text-xs font-medium inline-flex items-center gap-1 hover:bg-surface transition-standard"
@@ -197,9 +227,7 @@ export const TrendingSection: React.FC = () => {
                         {prompt.category}
                       </span>
                       <span className="font-mono text-[10px] text-muted tabular-nums">
-                        {typeof prompt.price === 'number' && prompt.price > 0
-                          ? `$${prompt.price}`
-                          : 'FREE'}
+                        {isOpenSamplePrompt(prompt) ? 'SAMPLE' : 'PRO'}
                       </span>
                     </div>
                     <p className="font-display font-medium text-[15px] leading-snug text-ink truncate">

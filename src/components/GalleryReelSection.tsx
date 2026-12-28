@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Download } from 'lucide-react';
 import { usePrompts } from '../context/PromptsContext';
 import { useTheme } from '../context/ThemeContext';
 import { getPromptUrl, getSafeMediaUrl, isSafeUrl } from '../lib/utils';
@@ -15,7 +15,7 @@ import { PromptItem } from '../types';
  * - Section & horizontal viewport video gating for zero decoder stutter
  */
 export const GalleryReelSection: React.FC = () => {
-  const { prompts } = usePrompts();
+  const { prompts, isLoading } = usePrompts();
   const { motionPaused } = useTheme();
   const navigate = useNavigate();
 
@@ -398,6 +398,14 @@ export const GalleryReelSection: React.FC = () => {
                   />
                 )}
 
+                {/* Top-right Download Code badge */}
+                <span
+                  title="Full code download (Pro)"
+                  className="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-black/55 border border-white/15 backdrop-blur-sm text-white/90 flex items-center justify-center pointer-events-none"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                </span>
+
                 {/* Crisp Bottom-Only Scrim */}
                 <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/80 via-black/30 to-transparent pointer-events-none" />
 
@@ -424,7 +432,9 @@ export const GalleryReelSection: React.FC = () => {
       {/* Quiet bottom legend */}
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 mt-4 flex items-center justify-between text-[11px] font-mono text-muted">
         <span>Drag · Hover to pause · Use ← / → arrows</span>
-        <span className="tabular-nums">16:9 · {prompts.length} live builds</span>
+        <span className="tabular-nums">
+          16:9 · {isLoading ? '—' : prompts.length} live builds
+        </span>
       </div>
     </section>
   );

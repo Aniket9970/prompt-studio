@@ -2,28 +2,31 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Copy, Check, ArrowUpRight } from 'lucide-react';
 import { usePrompts } from '../context/PromptsContext';
+import { isOpenSamplePrompt } from '../lib/access';
 import { PromptMediaThumbnail } from './PromptMediaThumbnail';
 import { getPromptUrl } from '../lib/utils';
 
 export const FreeSampleSection: React.FC = () => {
-  const { prompts, trackPromptCopy } = usePrompts();
+  const { prompts, isLoading, trackPromptCopy } = usePrompts();
   const [copied, setCopied] = useState(false);
 
   const samplePrompt = useMemo(() => {
-    const richFree = prompts.find(
-      (p) =>
-        (p.price === 'Free' || p.price === 0) &&
-        p.promptTemplate &&
-        p.promptTemplate.length > 400
-    );
-    return (
-      richFree ||
-      prompts.find((p) => p.price === 'Free' || p.price === 0) ||
-      prompts[0]
-    );
+    return prompts.find((p) => isOpenSamplePrompt(p)) || prompts[0];
   }, [prompts]);
 
-  if (!samplePrompt) return null;
+  if (isLoading || !samplePrompt) {
+    return (
+      <section
+        id="sandbox"
+        className="py-16 sm:py-24 bg-canvas border-b border-hairline scroll-mt-20 sm:scroll-mt-24"
+      >
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="h-10 w-72 rounded-lg bg-surface animate-pulse mb-10" />
+          <div className="h-[360px] rounded-[16px] bg-surface border border-hairline animate-pulse" />
+        </div>
+      </section>
+    );
+  }
 
   const fullText = samplePrompt.promptTemplate || samplePrompt.description;
   const excerpt =
@@ -51,7 +54,7 @@ export const FreeSampleSection: React.FC = () => {
             </h2>
           </div>
           <p className="text-sm text-muted max-w-md leading-relaxed">
-            Test the format before creating an account. Copy this full build spec directly and paste it into your editor or AI sandbox.
+            Our one open sample prompt so you can inspect the exact format before paid plans launch. Every other build preview stays locked until release.
           </p>
         </div>
 

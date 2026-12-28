@@ -17,6 +17,7 @@ import {
   Maximize2,
   Minimize2,
   Download,
+  Clock,
   BadgeCheck,
   ArrowRight,
   Layers,
@@ -31,6 +32,7 @@ import { useFavorites } from '../context/FavoritesContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useAuth, useClerk } from '@clerk/react';
 import { getSafeMediaUrl, extractPromptId, getPromptUrl, isSafeUrl } from '../lib/utils';
+import { FREE_SAMPLE_PROMPT_ID, canCopyFullPrompt, isOpenSamplePrompt } from '../lib/access';
 import { SEO } from '../components/SEO';
 
 type PreviewDevice = 'video' | 'desktop' | 'tablet' | 'phone';
@@ -208,8 +210,9 @@ export const PromptDetailsPage: React.FC = () => {
     );
   }
 
-  const isPaid = typeof prompt.price === 'number' && prompt.price > 0;
-  const priceLabel = isPaid ? `$${(prompt.price as number).toFixed(2)}` : 'Free';
+  const isSample = isOpenSamplePrompt(prompt);
+  const isUnlocked = canCopyFullPrompt(prompt, subscription.hasProAccess);
+  const badgeLabel = isSample ? 'OPEN SAMPLE' : 'PRO · COMING SOON';
   const fullPromptText = prompt.promptTemplate || prompt.promptSnippet || prompt.description;
   const snippetText = prompt.promptSnippet || fullPromptText.slice(0, 600);
   const favorited = isFavorite(prompt.id);
@@ -219,7 +222,12 @@ export const PromptDetailsPage: React.FC = () => {
   const promptUrl = getPromptUrl(prompt);
 
   const requireAuthAndCopy = (text: string, label: string, toastMsg?: string) => {
-    if (!isSignedIn) {
+    if (!isUnlocked) {
+      setShowUpgradePrompt(true);
+      showToast('This prompt is locked. Try Solaire Atlas free — Pro plans coming soon.');
+      return;
+    }
+    if (!isSample && !isSignedIn) {
       openSignIn();
       return;
     }
@@ -329,14 +337,16 @@ export const PromptDetailsPage: React.FC = () => {
         image: safeImage || 'https://www.propromptstudio.in/og-image.png',
         offers: {
           '@type': 'Offer',
-          price: isPaid ? (prompt.price as number).toFixed(2) : '0.00',
+          price: '0.00',
           priceCurrency: 'USD',
-          availability: 'https://schema.org/InStock',
+          availability: isSample
+            ? 'https://schema.org/InStock'
+            : 'https://schema.org/PreOrder',
           url: `https://www.propromptstudio.in${promptUrl}`,
         },
         brand: {
           '@type': 'Brand',
-          name: prompt.creator?.name || 'pro promptstudio',
+          name: prompt.creator?.name || 'propromptstudio',
         },
       },
     ],
@@ -346,7 +356,7 @@ export const PromptDetailsPage: React.FC = () => {
     <main className="bg-canvas text-ink pb-24 sm:pb-32">
       <SEO
         title={`${prompt.title} — Master Prompt`}
-        description={`${prompt.description} Engineered for ${prompt.model || 'AI builders'} by @${prompt.creator.handle}.`}
+        description={`${prompt.description} Formatted for AI builders by @${prompt.creator.handle}.`}
         canonical={promptUrl}
         image={safeImage}
         type="product"
@@ -392,7 +402,7 @@ export const PromptDetailsPage: React.FC = () => {
                       ? navigate(-1)
                       : navigate('/browse')
                   }
-                  className="absolute top-3.5 left-3.5 z-20 h-9 px-3.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 backdrop-blur-md text-white text-xs font-medium inline-flex items-center gap-1.5 transition-standard"
+                  className="absolute top-2.5 left-2.5 sm:top-3.5 sm:left-3.5 z-20 h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 backdrop-blur-md text-white text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-standard"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>{isFullscreenFallback ? 'Close' : 'Back'}</span>
@@ -402,7 +412,7 @@ export const PromptDetailsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => toggleFavorite(prompt)}
-                  className="absolute top-3.5 right-3.5 z-20 h-9 px-3.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 backdrop-blur-md text-white text-xs font-medium inline-flex items-center gap-1.5 transition-standard tabular-nums"
+                  className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 z-20 h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 backdrop-blur-md text-white text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-standard tabular-nums"
                 >
                   <Heart
                     className={`w-3.5 h-3.5 ${
@@ -432,7 +442,7 @@ export const PromptDetailsPage: React.FC = () => {
                 </div>
 
                 {/* Floating Bottom Capsule Toolbar */}
-                <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5 p-1 rounded-full bg-black/65 border border-white/15 backdrop-blur-md text-white shadow-lg max-w-[92%] overflow-x-auto no-scrollbar">
+                <div className="absolute bottom-2 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5 p-0.5 sm:p-1 rounded-full bg-black/65 border border-white/15 backdrop-blur-md text-white shadow-lg max-w-[94%] overflow-x-auto no-scrollbar">
                   {(
                     [
                       { id: 'video', label: 'Video', icon: Video },
@@ -447,7 +457,7 @@ export const PromptDetailsPage: React.FC = () => {
                         key={modeId}
                         type="button"
                         onClick={() => setDevice(modeId)}
-                        className={`h-8 px-3 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 transition-standard whitespace-nowrap ${
+                        className={`h-7 sm:h-8 px-2.5 sm:px-3 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 transition-standard whitespace-nowrap ${
                           active
                             ? 'bg-white text-[#141413]'
                             : 'text-white/75 hover:text-white'
@@ -458,12 +468,21 @@ export const PromptDetailsPage: React.FC = () => {
                       </button>
                     );
                   })}
-                  <span className="w-px h-4 bg-white/20 mx-1" />
+                  <span className="w-px h-3.5 sm:h-4 bg-white/20 mx-0.5 sm:mx-1" />
+                  <button
+                    type="button"
+                    onClick={handleDownloadCode}
+                    aria-label="Download full code"
+                    title="Download full code (Pro)"
+                    className="h-7 w-7 sm:h-8 sm:w-8 rounded-full inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={handleFullscreen}
                     aria-label={isFullscreenFallback ? 'Exit fullscreen preview' : 'Toggle fullscreen preview'}
-                    className="h-8 w-8 rounded-full inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                    className="h-7 w-7 sm:h-8 sm:w-8 rounded-full inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors"
                   >
                     {isFullscreenFallback ? (
                       <Minimize2 className="w-3.5 h-3.5" />
@@ -487,12 +506,12 @@ export const PromptDetailsPage: React.FC = () => {
                   </span>
                   <span
                     className={`font-mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 rounded-full tabular-nums ${
-                      isPaid
-                        ? 'bg-signal/10 text-signal'
-                        : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                      isSample
+                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                        : 'bg-surface border border-hairline text-muted'
                     }`}
                   >
-                    {priceLabel}
+                    {badgeLabel}
                   </span>
                 </div>
 
@@ -529,8 +548,8 @@ export const PromptDetailsPage: React.FC = () => {
                         <span className="font-medium text-ink">{prompt.model || 'AI APP'}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-muted">License</span>
-                        <span className="font-medium text-ink">{isPaid ? 'Commercial' : 'Free / Personal'}</span>
+                        <span className="text-muted">Access</span>
+                        <span className="font-medium text-ink">{isSample ? 'Open Sample' : 'Pro (Coming Soon)'}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted">Format</span>
@@ -563,81 +582,96 @@ export const PromptDetailsPage: React.FC = () => {
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="text-sm font-medium text-ink truncate">
-                        {prompt.creator.name}
+                        {prompt.creator.name.toLowerCase().replace(/\s+/g, '') === 'promptstudio'
+                          ? 'propromptstudio'
+                          : prompt.creator.name}
                       </span>
                       <BadgeCheck className="w-4 h-4 text-signal shrink-0" />
                     </div>
                     <p className="font-mono text-[10px] text-muted truncate">
-                      @{prompt.creator.handle.replace(/^@+/, '')} · {prompt.creator.followers || 'Official Studio'}
+                      @{prompt.creator.handle.replace(/^@+/, '').toLowerCase() === 'promptstudio'
+                        ? 'propromptstudio'
+                        : prompt.creator.handle.replace(/^@+/, '')}
                     </p>
                   </div>
                 </div>
               </div>
 
-              {/* Primary Split CTA Row (Copy Full Prompt ⌄ + Share) */}
+              {/* Primary Split CTA Row (Open Sample: Copy Full Prompt ⌄ + Share | Locked: Preview Notice + Share) */}
               <div className="flex items-center gap-2 mb-3">
-                <div className="relative flex-1 flex" ref={copyMenuRef}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      requireAuthAndCopy(
-                        fullPromptText,
-                        'full',
-                        'Full Master Prompt copied to clipboard'
-                      )
-                    }
-                    className={`flex-1 h-11 px-4 rounded-l-full text-sm font-medium inline-flex items-center justify-center gap-2 transition-standard ${
-                      copiedState === 'full'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-ink text-canvas hover:opacity-90'
-                    }`}
-                  >
-                    {copiedState === 'full' ? (
-                      <>
-                        <Check className="w-4 h-4" />
-                        <span>Prompt Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4" />
-                        <span>{isSignedIn ? 'Copy Full Prompt' : 'Sign In to Copy'}</span>
-                      </>
+                {isUnlocked ? (
+                  <div className="relative flex-1 flex" ref={copyMenuRef}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        requireAuthAndCopy(
+                          fullPromptText,
+                          'full',
+                          'Full sample prompt copied to clipboard'
+                        )
+                      }
+                      className={`flex-1 h-11 px-4 rounded-l-full text-sm font-medium inline-flex items-center justify-center gap-2 transition-standard ${
+                        copiedState === 'full'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-ink text-canvas hover:opacity-90'
+                      }`}
+                    >
+                      {copiedState === 'full' ? (
+                        <>
+                          <Check className="w-4 h-4" />
+                          <span>Prompt Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-4 h-4" />
+                          <span>Copy Sample Prompt</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCopyMenuOpen((v) => !v)}
+                      aria-label="More prompt actions"
+                      className="h-11 w-10 rounded-r-full bg-ink text-canvas border-l border-canvas/15 flex items-center justify-center hover:opacity-90 transition-standard"
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
+
+                    {copyMenuOpen && (
+                      <div className="absolute right-0 top-12 mt-1 w-56 rounded-2xl bg-elevated border border-hairline shadow-card-hover p-1.5 z-30 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCopyMenuOpen(false);
+                            requireAuthAndCopy(snippetText, 'snippet', 'Prompt snippet copied');
+                          }}
+                          className="w-full px-3 py-2.5 rounded-xl text-left font-medium text-ink hover:bg-surface flex items-center gap-2"
+                        >
+                          <Copy className="w-3.5 h-3.5 text-muted" />
+                          <span>Copy Short Snippet</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleAddToCart}
+                          className="w-full px-3 py-2.5 rounded-xl text-left font-medium text-ink hover:bg-surface flex items-center gap-2"
+                        >
+                          <ShoppingBag className="w-3.5 h-3.5 text-muted" />
+                          <span>{addedToCart ? 'Added to Cart!' : 'Save to Collection'}</span>
+                        </button>
+                      </div>
                     )}
-                  </button>
-
+                  </div>
+                ) : (
                   <button
                     type="button"
-                    onClick={() => setCopyMenuOpen((v) => !v)}
-                    aria-label="More prompt actions"
-                    className="h-11 w-10 rounded-r-full bg-ink text-canvas border-l border-canvas/15 flex items-center justify-center hover:opacity-90 transition-standard"
+                    onClick={() => setShowUpgradePrompt((prev) => !prev)}
+                    className="flex-1 h-11 px-4 rounded-full bg-surface border border-hairline text-ink text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-hairline/60 transition-standard"
                   >
-                    <ChevronDown className="w-4 h-4" />
+                    <Lock className="w-4 h-4 text-muted" />
+                    <span>Prompt Locked · Coming Soon</span>
                   </button>
-
-                  {copyMenuOpen && (
-                    <div className="absolute right-0 top-12 mt-1 w-56 rounded-2xl bg-elevated border border-hairline shadow-card-hover p-1.5 z-30 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCopyMenuOpen(false);
-                          requireAuthAndCopy(snippetText, 'snippet', 'Prompt snippet copied');
-                        }}
-                        className="w-full px-3 py-2.5 rounded-xl text-left font-medium text-ink hover:bg-surface flex items-center gap-2"
-                      >
-                        <Copy className="w-3.5 h-3.5 text-muted" />
-                        <span>Copy Short Snippet</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleAddToCart}
-                        className="w-full px-3 py-2.5 rounded-xl text-left font-medium text-ink hover:bg-surface flex items-center gap-2"
-                      >
-                        <ShoppingBag className="w-3.5 h-3.5 text-muted" />
-                        <span>{addedToCart ? 'Added to Cart!' : 'Save to Cart / Checkout'}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
+                )}
 
                 <button
                   type="button"
@@ -657,42 +691,39 @@ export const PromptDetailsPage: React.FC = () => {
                   className="w-full h-11 px-4 rounded-full border border-hairline bg-surface hover:bg-hairline/70 text-ink text-sm font-medium inline-flex items-center justify-between gap-2 transition-standard"
                 >
                   <span className="inline-flex items-center gap-2 min-w-0">
-                    {subscription.hasProAccess ? (
-                      <Download className="w-4 h-4 text-ink shrink-0" />
-                    ) : (
-                      <Lock className="w-3.5 h-3.5 text-muted shrink-0" />
-                    )}
+                    <Download className="w-4 h-4 text-ink shrink-0" />
                     <span className="truncate">Download Full Code</span>
                   </span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded border border-signal/30 bg-signal/10 text-signal leading-none shrink-0">
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded border border-hairline bg-elevated text-muted leading-none shrink-0">
                     PRO
                   </span>
                 </button>
                 <p className="mt-1.5 text-[11px] text-muted px-1">
-                  Complete source code · Included in Pro &amp; Unlimited plans
+                  Source code packages · Rolling out with Pro &amp; Unlimited plans
                 </p>
 
                 {!subscription.hasProAccess && showUpgradePrompt && (
                   <div className="mt-3 p-3.5 rounded-xl bg-surface border border-hairline text-xs space-y-2.5">
-                    <p className="text-ink font-medium leading-snug">
-                      Upgrade to Studio Pro or Unlimited to download the complete source code package.
+                    <p className="text-ink font-medium leading-snug inline-flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-muted shrink-0" />
+                      <span>Pro &amp; Unlimited plans are coming soon</span>
                     </p>
                     <p className="text-muted leading-relaxed">
-                      Start with 1 month free — no credit card required — or grab lifetime access once.
+                      Paid checkout is being finalized. You can inspect and copy our full open sample (Solaire Atlas) free right now.
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
                       <Link
-                        to="/checkout?plan=pro"
+                        to={`/prompt/solaire-atlas-world-horizons-3d-gallery--${FREE_SAMPLE_PROMPT_ID}`}
                         className="h-8 px-3.5 rounded-full bg-ink text-canvas font-medium inline-flex items-center gap-1 hover:opacity-90 transition-standard"
                       >
-                        <span>Start Free Month</span>
+                        <span>Try Free Sample</span>
                         <ArrowRight className="w-3 h-3" />
                       </Link>
                       <Link
                         to="/#pricing"
                         className="h-8 px-3.5 rounded-full border border-hairline bg-elevated text-ink font-medium inline-flex items-center hover:bg-canvas transition-standard"
                       >
-                        View Plans
+                        View Planned Pricing
                       </Link>
                     </div>
                   </div>
@@ -701,7 +732,9 @@ export const PromptDetailsPage: React.FC = () => {
 
               {/* AI Builder Logo Bar (Copy for Antigravity, Claude, Codex, Cursor) */}
               <div className="mb-5">
-                <p className="text-xs text-muted mb-2">Copy for</p>
+                <p className="text-xs text-muted mb-2">
+                  {isUnlocked ? 'Copy for' : 'Built for'}
+                </p>
                 <div className="grid grid-cols-2 gap-2">
                   {BUILDER_TOOLS.map(({ id: toolId, label, Icon }) => {
                     const isCopied = copiedState === toolId;
@@ -709,6 +742,7 @@ export const PromptDetailsPage: React.FC = () => {
                       <button
                         key={toolId}
                         type="button"
+                        disabled={!isUnlocked}
                         onClick={() =>
                           requireAuthAndCopy(
                             fullPromptText,
@@ -717,7 +751,9 @@ export const PromptDetailsPage: React.FC = () => {
                           )
                         }
                         className={`h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center justify-center gap-2 transition-standard ${
-                          isCopied
+                          !isUnlocked
+                            ? 'bg-canvas border-hairline text-muted cursor-not-allowed opacity-75'
+                            : isCopied
                             ? 'bg-emerald-600 text-white border-emerald-600'
                             : 'bg-canvas border-hairline text-ink hover:bg-surface hover:border-ink/25'
                         }`}
@@ -734,31 +770,33 @@ export const PromptDetailsPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Inline Prompt Remix Bar */}
-              <form
-                onSubmit={handleCopyRemix}
-                className="pt-4 border-t border-hairline"
-              >
-                <label className="text-xs text-muted block mb-2">
-                  Quick remix before copy
-                </label>
-                <div className="flex items-center p-1.5 rounded-xl bg-surface border border-hairline focus-within:border-signal transition-colors">
-                  <input
-                    type="text"
-                    value={remixText}
-                    onChange={(e) => setRemixText(e.target.value)}
-                    placeholder="e.g. Swap palette to emerald, FinTech brand..."
-                    className="flex-1 min-w-0 bg-transparent px-3 text-xs text-ink placeholder:text-muted/70 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="h-8 px-3.5 rounded-lg bg-ink text-canvas text-xs font-medium inline-flex items-center gap-1 shrink-0 hover:opacity-90 transition-standard"
-                  >
-                    <span>{copiedState === 'remix' ? 'Copied' : 'Remix'}</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
-                </div>
-              </form>
+              {/* Inline Prompt Remix Bar (open sample / unlocked only) */}
+              {isUnlocked && (
+                <form
+                  onSubmit={handleCopyRemix}
+                  className="pt-4 border-t border-hairline"
+                >
+                  <label className="text-xs text-muted block mb-2">
+                    Quick remix before copy
+                  </label>
+                  <div className="flex items-center p-1.5 rounded-xl bg-surface border border-hairline focus-within:border-signal transition-colors">
+                    <input
+                      type="text"
+                      value={remixText}
+                      onChange={(e) => setRemixText(e.target.value)}
+                      placeholder="e.g. Swap palette to emerald, FinTech brand..."
+                      className="flex-1 min-w-0 bg-transparent px-3 text-xs text-ink placeholder:text-muted/70 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="h-8 px-3.5 rounded-lg bg-ink text-canvas text-xs font-medium inline-flex items-center gap-1 shrink-0 hover:opacity-90 transition-standard"
+                    >
+                      <span>{copiedState === 'remix' ? 'Copied' : 'Remix'}</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
         </div>
@@ -791,7 +829,7 @@ export const PromptDetailsPage: React.FC = () => {
 
         {activeTab === 'prompt' && (
           <div>
-            {isSignedIn ? (
+            {isUnlocked ? (
               <div className="rounded-[16px] bg-[#0D0D10] text-[#E4E4E7] border border-hairline overflow-hidden [color-scheme:dark]">
                 <div className="px-5 py-3.5 border-b border-[#2A2A27] flex items-center justify-between gap-3">
                   <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#9FA6B5] tabular-nums">
@@ -827,28 +865,27 @@ export const PromptDetailsPage: React.FC = () => {
                   <p className="mb-3"># MASTER GENERATION PROMPT — {prompt.title.toUpperCase()}</p>
                   <p className="mb-3">## 01 / Design Tokens, Palette &amp; Typography Hierarchy</p>
                   <p className="mb-3">Define exact CSS variables, tracking, fluid clamp() scales, and light/dark surface systems...</p>
-                  <p className="mb-3">## 02 / Verbatim GLSL Shaders &amp; 120fps Physics Engine</p>
-                  <p>Run a single unified requestAnimationFrame loop with dt clamping and reduced-motion guards...</p>
+                  <p className="mb-3">## 02 / Inline GLSL Shaders &amp; Animation Engine</p>
+                  <p>Run a single unified requestAnimationFrame loop with reduced-motion guards...</p>
                 </div>
 
-                <div className="absolute inset-0 bg-[#121211]/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-10">
-                  <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-[#8AAAFF] mb-4">
+                <div className="absolute inset-0 bg-[#121211]/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-10">
+                  <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-white mb-4">
                     <Lock className="w-5 h-5" />
                   </div>
                   <h3 className="font-display text-2xl font-medium text-white mb-2">
-                    Unlock the full Master Prompt
+                    Pro prompt — coming soon
                   </h3>
                   <p className="text-sm text-[#9FA6B5] max-w-md mb-6">
-                    Sign in with a free account to view and copy the complete single-file specification for {prompt.title}.
+                    Only Solaire Atlas is open as our free sample right now. {prompt.title} unlocks when Studio Pro and Unlimited plans launch.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => openSignIn()}
+                  <Link
+                    to={`/prompt/solaire-atlas-world-horizons-3d-gallery--${FREE_SAMPLE_PROMPT_ID}`}
                     className="h-11 px-6 rounded-full bg-[#F7F6F2] text-[#141413] text-xs font-medium inline-flex items-center gap-2 hover:bg-white transition-standard"
                   >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>Sign In to Unlock</span>
-                  </button>
+                    <span>Open Solaire Atlas Sample</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
             )}
@@ -862,17 +899,17 @@ export const PromptDetailsPage: React.FC = () => {
               : [
                   {
                     title: 'Single-File Architecture',
-                    subtitle: 'Exact tokens, layout, and JS engine bundled cleanly for one-shot AI generation.',
+                    subtitle: 'Exact tokens, layout, and JS engine bundled cleanly for direct AI generation.',
                     icon: 'Layers',
                   },
                   {
-                    title: 'Motion-Engineered',
-                    subtitle: 'Smooth, GPU-composited transitions tuned for 60–120fps responsiveness.',
+                    title: 'GPU-Friendly Motion',
+                    subtitle: 'Structured CSS and JS transforms designed for smooth animation.',
                     icon: 'Zap',
                   },
                   {
-                    title: 'Ready to Ship',
-                    subtitle: 'Responsive desktop, tablet, and mobile framing verified before release.',
+                    title: 'Responsive Framing',
+                    subtitle: 'Desktop, tablet, and mobile layout rules included in the spec.',
                     icon: 'Check',
                   },
                 ]

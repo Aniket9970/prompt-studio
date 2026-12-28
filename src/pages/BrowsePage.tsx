@@ -38,7 +38,7 @@ const FILTER_CATEGORIES = [
 
 export const BrowsePage: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const { prompts, getPromptPopularity } = usePrompts();
+  const { prompts, isLoading, getPromptPopularity } = usePrompts();
   const [search, setSearch] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedModels, setSelectedModels] = useState<string[]>([]);
@@ -401,8 +401,10 @@ export const BrowsePage: React.FC = () => {
           <div className="flex-1 min-w-0">
             {/* Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-              <p className="text-sm text-muted tabular-nums">
-                {filteredPrompts.length > 0 ? (
+              <div className="text-sm text-muted tabular-nums">
+                {isLoading ? (
+                  <div className="h-4 w-40 rounded bg-surface animate-pulse" />
+                ) : filteredPrompts.length > 0 ? (
                   <>
                     Showing <strong className="text-ink font-medium">{startIndex + 1}–{endIndex}</strong> of{' '}
                     <strong className="text-ink font-medium">{filteredPrompts.length}</strong> builds
@@ -410,7 +412,7 @@ export const BrowsePage: React.FC = () => {
                 ) : (
                   'No matching builds'
                 )}
-              </p>
+              </div>
 
               <div className="flex items-center gap-3">
                 <select
@@ -449,11 +451,23 @@ export const BrowsePage: React.FC = () => {
               </div>
             </div>
 
-            {paginatedPrompts.length > 0 ? (
+            {isLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-5 gap-y-8">
+                {Array.from({ length: 9 }).map((_, idx) => (
+                  <div key={idx} className="flex flex-col">
+                    <div className="aspect-video rounded-[12px] bg-surface border border-hairline animate-pulse" />
+                    <div className="pt-3 px-0.5 flex items-center justify-between gap-3">
+                      <div className="h-4 w-3/5 rounded bg-surface animate-pulse" />
+                      <div className="h-4 w-16 rounded bg-surface animate-pulse" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : paginatedPrompts.length > 0 ? (
               <div
                 className={
                   viewMode === 'grid'
-                    ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6'
+                    ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-5 gap-y-8'
                     : 'flex flex-col gap-4'
                 }
               >

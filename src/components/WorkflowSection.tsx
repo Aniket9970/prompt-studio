@@ -3,21 +3,21 @@ import React from 'react';
 const WORKFLOW_STEPS = [
   {
     step: '01',
-    title: 'Preview real motion',
+    title: 'Preview in 16:9',
     detail:
-      'Inspect the actual 60fps capture before you copy a single line — no static Dribbble mockups or guesswork.',
+      'Inspect the recorded preview before copying — see layout proportions, typography, and motion up front.',
   },
   {
     step: '02',
-    title: 'Copy the full specification',
+    title: 'Copy the specification',
     detail:
-      'Every listing includes exact color tokens, type scales, layout geometry, verbatim shaders, and verified asset URLs.',
+      'Each listing organizes color tokens, type scales, layout geometry, shader/JS logic, and media URLs into one file.',
   },
   {
     step: '03',
-    title: 'Compile one-shot',
+    title: 'Paste into your AI builder',
     detail:
-      'Paste directly into Claude, Cursor, ChatGPT Canvas, Gemini, Bolt, Lovable, or v0 and ship without debugging loops.',
+      'Formatted for Claude, Cursor, Codex, Antigravity, Bolt, Lovable, and v0 so you start from a structured brief.',
   },
 ];
 
@@ -25,32 +25,32 @@ const SPEC_LEDGER = [
   {
     index: '01',
     layer: 'Tokens & Type Scale',
-    spec: 'Explicit RGB variables, optical display tracking, line-heights, and contrast-verified surface pairs.',
+    spec: 'Explicit color variables, display tracking, line-heights, and light/dark surface values.',
   },
   {
     index: '02',
     layer: 'Layout & Stage Bounds',
-    spec: 'Exact viewport sizing, z-index isolation, aspect ratios, and mobile breakpoint behavior.',
+    spec: 'Viewport sizing, z-index stacking, aspect ratios, and mobile breakpoint notes.',
   },
   {
     index: '03',
     layer: 'Verbatim Shaders & Scripts',
-    spec: 'Literal GLSL/Three.js engines and DOM transforms written in full — never summarized into prose.',
+    spec: 'Literal GLSL/Three.js engines and DOM transforms included inline instead of vague summaries.',
   },
   {
     index: '04',
-    layer: 'Frame-Rate Physics Loop',
-    spec: 'Single-rAF dt-clamped inertia, GPU compositor transforms, and reduced-motion fallbacks.',
+    layer: 'Motion & Scroll Timing',
+    spec: 'Single-rAF animation loops, easing curves, GPU transforms, and reduced-motion fallbacks.',
   },
   {
     index: '05',
-    layer: 'CORS-Verified Media',
-    spec: 'Public CDN links for models, loops, and textures so browser sandboxes never break on missing local paths.',
+    layer: 'Media & Asset References',
+    spec: 'Hosted URLs for models, loops, and textures included directly in the spec.',
   },
   {
     index: '06',
-    layer: 'Self-Check Verification',
-    spec: 'Built-in completion constraints enforcing overflow checks, scrim legibility, and interactive states.',
+    layer: 'Completion Checklist',
+    spec: 'Built-in layout constraints covering overflow checks, contrast scrims, and interactive states.',
   },
 ];
 
@@ -65,12 +65,12 @@ export const WorkflowSection: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mb-14 sm:mb-16 items-end">
           <div className="lg:col-span-7">
             <h2 className="font-display font-medium text-3xl sm:text-5xl lg:text-[56px] tracking-[-0.035em] leading-[0.98] text-ink">
-              Engineered to run on the first pass.
+              Built for predictable output.
             </h2>
           </div>
           <div className="lg:col-span-5">
             <p className="text-sm sm:text-[15px] text-muted leading-relaxed">
-              Short descriptive prompts force models to invent layout math, color palettes, and animation timing on the fly. Every ProPrompt Studio release replaces ambiguity with an exact 6-layer build specification.
+              Short descriptive prompts force models to invent layout math, palettes, and animation timing on the fly. Each propromptstudio release replaces ambiguity with a structured 6-layer specification.
             </p>
           </div>
         </div>
@@ -99,7 +99,7 @@ export const WorkflowSection: React.FC = () => {
               Inside every Master Prompt
             </h3>
             <span className="font-mono text-[11px] text-muted">
-              6 deterministic sections · Zero placeholder paths
+              6 structured sections
             </span>
           </div>
 

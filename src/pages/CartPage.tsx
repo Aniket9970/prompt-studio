@@ -111,7 +111,7 @@ export const CartPage: React.FC = () => {
             <div className="mt-10 pt-8 border-t border-hairline grid grid-cols-1 sm:grid-cols-3 gap-6">
               {[
                 { icon: Zap, title: 'Instant Access', desc: 'Digital delivery right away' },
-                { icon: ShieldCheck, title: 'One-Shot Verified', desc: 'Tested across top AI tools' },
+                { icon: ShieldCheck, title: 'Structured Specs', desc: 'Formatted for AI builders' },
                 { icon: LifeBuoy, title: 'Lifetime Updates', desc: 'Access latest prompt specs' },
               ].map(({ icon: Icon, title, desc }) => (
                 <div key={title} className="flex items-center gap-3.5">

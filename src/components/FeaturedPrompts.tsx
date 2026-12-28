@@ -4,6 +4,7 @@ import { PromptCard } from './PromptCard';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePrompts } from '../context/PromptsContext';
+import { isOpenSamplePrompt } from '../lib/access';
 
 interface FeaturedPromptsProps {
   prompts: PromptItem[];
@@ -11,7 +12,7 @@ interface FeaturedPromptsProps {
   searchQuery: string;
 }
 
-type FilterTab = 'All' | 'Popular' | 'Free';
+type FilterTab = 'All' | 'Popular' | 'Sample';
 
 const PROMPTS_PER_PAGE = 12;
 
@@ -22,7 +23,7 @@ export const FeaturedPrompts: React.FC<FeaturedPromptsProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<FilterTab>('All');
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const { getPromptPopularity } = usePrompts();
+  const { getPromptPopularity, isLoading } = usePrompts();
 
   useEffect(() => {
     setCurrentPage(1);
@@ -49,8 +50,8 @@ export const FeaturedPrompts: React.FC<FeaturedPromptsProps> = ({
         }
       }
 
-      if (activeTab === 'Free') {
-        return p.price === 'Free' || p.price === 0;
+      if (activeTab === 'Sample') {
+        return isOpenSamplePrompt(p);
       }
 
       return true;
@@ -90,16 +91,20 @@ export const FeaturedPrompts: React.FC<FeaturedPromptsProps> = ({
             <h2 className="font-display font-medium text-3xl sm:text-5xl tracking-[-0.035em] leading-[1.02] text-ink">
               Interactive catalog.
             </h2>
-            {filteredPrompts.length > 0 && (
-              <p className="mt-2.5 text-sm text-muted tabular-nums">
-                Showing {startIndex + 1}–{endIndex} of {filteredPrompts.length} builds
-                {selectedCategory ? ` in ${selectedCategory}` : ''}
-              </p>
+            {isLoading ? (
+              <div className="mt-2.5 h-4 w-44 rounded bg-surface animate-pulse" />
+            ) : (
+              filteredPrompts.length > 0 && (
+                <p className="mt-2.5 text-sm text-muted tabular-nums">
+                  Showing {startIndex + 1}–{endIndex} of {filteredPrompts.length} builds
+                  {selectedCategory ? ` in ${selectedCategory}` : ''}
+                </p>
+              )
             )}
           </div>
 
           <div className="inline-flex items-center p-1 rounded-full bg-surface border border-hairline self-start md:self-auto">
-            {(['All', 'Popular', 'Free'] as FilterTab[]).map((tab) => {
+            {(['All', 'Popular', 'Sample'] as FilterTab[]).map((tab) => {
               const isActive = activeTab === tab;
               return (
                 <button
@@ -119,7 +124,19 @@ export const FeaturedPrompts: React.FC<FeaturedPromptsProps> = ({
           </div>
         </div>
 
-        {paginatedPrompts.length > 0 ? (
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-8">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="flex flex-col">
+                <div className="aspect-video rounded-[12px] bg-surface border border-hairline animate-pulse" />
+                <div className="pt-3 px-0.5 flex items-center justify-between gap-3">
+                  <div className="h-4 w-3/5 rounded bg-surface animate-pulse" />
+                  <div className="h-4 w-16 rounded bg-surface animate-pulse" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : paginatedPrompts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-8">
             {paginatedPrompts.map((prompt) => (
               <PromptCard key={prompt.id} prompt={prompt} />
@@ -192,7 +209,7 @@ export const FeaturedPrompts: React.FC<FeaturedPromptsProps> = ({
           </div>
         )}
 
-        {filteredPrompts.length > 0 && (
+        {!isLoading && filteredPrompts.length > 0 && (
           <div className="mt-10 text-center">
             <Link
               to="/browse"

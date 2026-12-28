@@ -12,19 +12,21 @@ import { usePrompts } from '../context/PromptsContext';
 import { SEO } from '../components/SEO';
 
 export const HomePage: React.FC = () => {
-  const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const { prompts } = usePrompts();
 
   return (
     <main>
       <SEO
-        title="ProPrompt Studio — One-Shot 3D, WebGL & Motion Master Prompts"
-        description="Deterministic single-file 3D, WebGL, and scroll-motion Master Prompts engineered to compile one-shot inside Claude, Cursor, ChatGPT, Gemini, Bolt, Lovable, and v0."
+        title="propromptstudio — Curated 3D, WebGL & Motion Master Prompts"
+        description="Structured single-file 3D, WebGL, and scroll-motion Master Prompts formatted for Claude, Cursor, Codex, Antigravity, Bolt, Lovable, and v0."
         canonical="/"
-        keywords="AI Prompts, 3D WebGL Prompts, Motion Website Prompts, Claude Prompts, Cursor Rules, Single-File HTML Prompts, ProPrompt Studio"
+        keywords="AI Prompts, 3D WebGL Prompts, Motion Website Prompts, Claude Prompts, Cursor Rules, Single-File HTML Prompts, propromptstudio"
       />
-      <Hero searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+      <Hero
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+      />
       <TrendingSection />
       <div className="relative bg-canvas">
         <CategoryCarousel
@@ -34,7 +36,7 @@ export const HomePage: React.FC = () => {
         <FeaturedPrompts
           prompts={prompts}
           selectedCategory={selectedCategory}
-          searchQuery={searchQuery}
+          searchQuery=""
         />
       </div>
       <WorkflowSection />

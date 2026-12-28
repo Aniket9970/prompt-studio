@@ -34,7 +34,7 @@ export const ConfirmationPage: React.FC = () => {
   const handleDownloadFile = (title: string, promptText: string) => {
     const element = document.createElement('a');
     const file = new Blob(
-      [`Prompt: ${title}\n\n${promptText}\n\nGenerated via ProPrompt Studio`],
+      [`Prompt: ${title}\n\n${promptText}\n\nGenerated via propromptstudio`],
       { type: 'text/plain' }
     );
     element.href = URL.createObjectURL(file);

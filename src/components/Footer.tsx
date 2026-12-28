@@ -42,7 +42,7 @@ export const Footer: React.FC = () => {
               <BrandLogo size="sm" />
             </Link>
             <p className="text-sm text-muted leading-relaxed max-w-xs mb-4">
-              Curated single-file 3D WebGL, interactive motion, and editorial Master Prompts built for serious AI builders.
+              Curated single-file 3D WebGL, interactive motion, and editorial Master Prompts for AI builders.
             </p>
             <a
               href="mailto:contact@propromptstudio.in"
@@ -94,7 +94,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/#trending" className="text-ink/80 hover:text-ink transition-colors">
-                  Trending Previews
+                  Featured Previews
                 </Link>
               </li>
               <li>
@@ -140,15 +140,15 @@ export const Footer: React.FC = () => {
 
           <div className="lg:col-span-4">
             <h4 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mb-4">
-              Weekly Drops
+              New Drops
             </h4>
             <p className="text-sm text-muted leading-relaxed mb-4">
-              Fresh 3D, WebGL, and scroll-motion Master Prompts delivered straight to your inbox.
+              Get notified when new 3D, WebGL, and scroll-motion prompts and paid plans launch.
             </p>
             {subscribed ? (
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/10 text-emerald-500 text-xs font-medium">
                 <Check className="w-3.5 h-3.5" />
-                <span>You&apos;re subscribed to weekly drops.</span>
+                <span>You&apos;re on the list for new drops.</span>
               </div>
             ) : (
               <form
@@ -165,7 +165,7 @@ export const Footer: React.FC = () => {
                 />
                 <button
                   type="submit"
-                  aria-label="Subscribe to weekly drops"
+                  aria-label="Subscribe to new drops"
                   className="w-8 h-8 rounded-lg bg-ink text-canvas flex items-center justify-center shrink-0 hover:opacity-90 transition-standard"
                 >
                   <ArrowRight className="w-4 h-4" />
@@ -176,9 +176,9 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="pt-6 border-t border-hairline flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-muted">
-          <p>© 2026 pro promptstudio · All rights reserved.</p>
+          <p>© 2026 propromptstudio · All rights reserved.</p>
           <p className="font-mono text-[10px] uppercase tracking-[0.14em]">
-            One-shot 3D &amp; motion prompts
+            Single-file 3D &amp; motion specs
           </p>
         </div>
       </div>
