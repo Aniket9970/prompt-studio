@@ -23,6 +23,7 @@
     --accent: #2F5BFF;
 
     --pps-font-display: 'Switzer', -apple-system, BlinkMacSystemFont, sans-serif;
+    --pps-font-editorial: 'Instrument Serif', Georgia, serif;
     --pps-font-body: 'Switzer', -apple-system, BlinkMacSystemFont, sans-serif;
     --pps-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -89,6 +90,10 @@
 .clash-display {
   font-family: var(--pps-font-display);
   letter-spacing: -0.03em;
+}
+
+.font-editorial {
+  font-family: var(--pps-font-editorial);
 }
 
 .tabular-nums {

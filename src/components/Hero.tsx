@@ -80,8 +80,11 @@ export const Hero: React.FC<HeroProps> = ({ selectedCategory, onSelectCategory }
               transition={{ duration: 0.55, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
               className="font-display font-medium text-[clamp(2.35rem,5.4vw,4.65rem)] leading-[0.98] tracking-[-0.04em] text-ink mb-5 max-w-[13.5ch]"
             >
-              Master prompts that{' '}
-              <span className="text-muted">ship like a studio.</span>
+              Master prompts that ship like a{' '}
+              <span className="font-editorial italic font-normal text-[1.16em] text-muted tracking-normal">
+                studio
+              </span>
+              .
             </motion.h1>
 
             <motion.p

@@ -11,7 +11,11 @@ export const CtaBanner: React.FC = () => {
           <BrandLogo variant="symbol" size="lg" className="mb-7 opacity-90" />
 
           <h2 className="font-display text-3xl sm:text-5xl lg:text-[56px] font-medium tracking-[-0.035em] leading-[0.98] mb-5 text-ink">
-            Ship sites that don&apos;t look AI-made.
+            Ship sites that don&apos;t look{' '}
+            <span className="font-editorial italic font-normal text-[1.14em] text-muted tracking-normal">
+              AI-made
+            </span>
+            .
           </h2>
 
           <p className="text-muted text-sm sm:text-base max-w-lg leading-relaxed mb-9">

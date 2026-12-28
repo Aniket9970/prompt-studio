@@ -77,9 +77,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       {symbol}
       <span
-        className={`font-display font-medium ${WORDMARK_SIZES[size]} leading-none tracking-[-0.03em] whitespace-nowrap ${inkClass}`}
+        className={`inline-flex items-baseline font-display font-medium ${WORDMARK_SIZES[size]} leading-none tracking-[-0.03em] whitespace-nowrap ${inkClass}`}
       >
-        propromptstudio
+        <span>proprompt</span>
+        <span className="font-editorial italic font-normal text-[1.24em] tracking-normal ml-[0.02em]">
+          studio
+        </span>
       </span>
     </span>
   );

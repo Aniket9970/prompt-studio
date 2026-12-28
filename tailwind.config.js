@@ -39,6 +39,7 @@ export default {
       },
       fontFamily: {
         display: ['Switzer', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        editorial: ['"Instrument Serif"', 'Georgia', 'serif'],
         sans: ['Switzer', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },

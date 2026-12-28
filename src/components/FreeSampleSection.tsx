@@ -50,7 +50,11 @@ export const FreeSampleSection: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
             <h2 className="font-display font-medium text-3xl sm:text-5xl tracking-[-0.035em] leading-[1.02] text-ink">
-              Inspect a complete prompt.
+              Inspect a complete{' '}
+              <span className="font-editorial italic font-normal text-[1.14em] text-muted tracking-normal">
+                prompt
+              </span>
+              .
             </h2>
           </div>
           <p className="text-sm text-muted max-w-md leading-relaxed">

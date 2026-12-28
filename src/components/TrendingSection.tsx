@@ -73,7 +73,11 @@ export const TrendingSection: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
           <div>
             <h2 className="font-display font-medium text-3xl sm:text-5xl tracking-[-0.035em] leading-[1.02] text-ink">
-              Featured previews.
+              Featured{' '}
+              <span className="font-editorial italic font-normal text-[1.14em] text-muted tracking-normal">
+                previews
+              </span>
+              .
             </h2>
           </div>
 

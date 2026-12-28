@@ -266,7 +266,11 @@ export const GalleryReelSection: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
             <h2 className="font-display font-medium text-3xl sm:text-5xl tracking-[-0.035em] leading-[1.02] text-ink">
-              Walk the full gallery.
+              Walk the full{' '}
+              <span className="font-editorial italic font-normal text-[1.14em] text-muted tracking-normal">
+                gallery
+              </span>
+              .
             </h2>
             <p className="mt-2.5 text-sm text-muted max-w-lg leading-relaxed">
               Every build framed in native 16:9 widescreen. Drag horizontally, hover to inspect, or steer left and right with the arrows.

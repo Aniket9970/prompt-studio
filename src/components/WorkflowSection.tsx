@@ -65,7 +65,11 @@ export const WorkflowSection: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mb-14 sm:mb-16 items-end">
           <div className="lg:col-span-7">
             <h2 className="font-display font-medium text-3xl sm:text-5xl lg:text-[56px] tracking-[-0.035em] leading-[0.98] text-ink">
-              Built for predictable output.
+              Built for predictable{' '}
+              <span className="font-editorial italic font-normal text-[1.14em] text-muted tracking-normal">
+                output
+              </span>
+              .
             </h2>
           </div>
           <div className="lg:col-span-5">
