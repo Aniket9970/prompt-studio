@@ -110,9 +110,9 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSupabaseLive, setIsSupabaseLive] = useState<boolean>(isSupabaseConfigured);
 
-  // Columns to fetch initially — includes preview_video now that all videos are lightweight R2 URLs
+  // Columns to fetch initially — includes preview_video and responsive tablet/mobile R2 URLs
   const PROMPT_METADATA_COLUMNS =
-    'id, title, description, model, category, price, is_free, image_url, preview_video, fallback_icon, rating, reviews_count, downloads, uses, likes, prompt_template, prompt_snippet, type_label, creator_name, creator_handle, creator_avatar_url, is_popular, is_recent, key_features, created_at';
+    'id, title, description, model, category, price, is_free, image_url, preview_video, image_url_tablet, preview_video_tablet, image_url_mobile, preview_video_mobile, fallback_icon, rating, reviews_count, downloads, uses, likes, prompt_template, prompt_snippet, type_label, creator_name, creator_handle, creator_avatar_url, is_popular, is_recent, key_features, created_at';
 
   // Sync prompts to localStorage cache for offline/instant initial render (stripping heavy base64 video URLs to avoid QuotaExceededError)
   useEffect(() => {

@@ -11,6 +11,9 @@ interface PromptMediaThumbnailProps {
   forcePaused?: boolean;
   controls?: boolean;
   hoverPlayOnly?: boolean;
+  videoUrlOverride?: string;
+  imageUrlOverride?: string;
+  fit?: 'cover' | 'contain';
   className?: string;
 }
 
@@ -31,6 +34,9 @@ export const PromptMediaThumbnail: React.FC<PromptMediaThumbnailProps> = ({
   forcePaused = false,
   controls = false,
   hoverPlayOnly = false,
+  videoUrlOverride,
+  imageUrlOverride,
+  fit = 'cover',
   className = '',
 }) => {
   const { fetchPromptVideo } = usePrompts();
@@ -44,8 +50,12 @@ export const PromptMediaThumbnail: React.FC<PromptMediaThumbnailProps> = ({
   const [videoError, setVideoError] = useState(false);
   const [imageError, setImageError] = useState(false);
 
-  const safeVideoUrl = !videoError ? getSafeMediaUrl(prompt.previewVideo) : undefined;
-  const safeImageUrl = !imageError && prompt.imageUrl && isSafeUrl(prompt.imageUrl) ? prompt.imageUrl : undefined;
+  const rawVideo = videoUrlOverride !== undefined ? videoUrlOverride : prompt.previewVideo;
+  const rawImage = imageUrlOverride !== undefined ? imageUrlOverride : prompt.imageUrl;
+  const fitClass = fit === 'contain' ? 'object-contain bg-black' : 'object-cover';
+
+  const safeVideoUrl = !videoError ? getSafeMediaUrl(rawVideo) : undefined;
+  const safeImageUrl = !imageError && rawImage && isSafeUrl(rawImage) ? rawImage : undefined;
   const FallbackIcon = prompt.fallbackIcon ? fallbackIcons[prompt.fallbackIcon] || Box : Box;
 
   // Observe visibility to lazy-fetch video URL and gate playback
@@ -58,7 +68,7 @@ export const PromptMediaThumbnail: React.FC<PromptMediaThumbnailProps> = ({
         const entry = entries[0];
         const visible = entry.isIntersecting;
         setInView(visible);
-        if (visible && !prompt.previewVideo) {
+        if (visible && !rawVideo) {
           fetchPromptVideo(prompt.id);
         }
       },
@@ -67,13 +77,17 @@ export const PromptMediaThumbnail: React.FC<PromptMediaThumbnailProps> = ({
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [prompt.id, prompt.previewVideo, fetchPromptVideo, mode]);
+  }, [prompt.id, rawVideo, fetchPromptVideo, mode]);
 
   // Reset loaded/error state when source changes
   useEffect(() => {
     setIsVideoLoaded(false);
     setVideoError(false);
-  }, [safeVideoUrl]);
+  }, [rawVideo]);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [rawImage]);
 
   // Gate playback to viewport visibility, user motion settings, and hover rules
   useEffect(() => {
@@ -98,7 +112,7 @@ export const PromptMediaThumbnail: React.FC<PromptMediaThumbnailProps> = ({
       ref={containerRef}
       onMouseEnter={() => {
         setIsHovered(true);
-        if (!prompt.previewVideo) fetchPromptVideo(prompt.id);
+        if (!rawVideo) fetchPromptVideo(prompt.id);
       }}
       onMouseLeave={() => setIsHovered(false)}
       className={`relative w-full h-full overflow-hidden bg-surface ${className}`}
@@ -126,7 +140,7 @@ export const PromptMediaThumbnail: React.FC<PromptMediaThumbnailProps> = ({
           alt={prompt.title}
           loading={mode === 'hero' ? 'eager' : 'lazy'}
           onError={() => setImageError(true)}
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
+          className={`absolute inset-0 w-full h-full ${fitClass} transition-opacity duration-500 ${
             safeVideoUrl && isVideoLoaded && mode !== 'thumb' ? 'opacity-0' : 'opacity-100'
           }`}
         />
@@ -150,7 +164,7 @@ export const PromptMediaThumbnail: React.FC<PromptMediaThumbnailProps> = ({
             setVideoError(true);
             setIsVideoLoaded(false);
           }}
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
+          className={`absolute inset-0 w-full h-full ${fitClass} transition-opacity duration-500 ${
             isVideoLoaded ? 'opacity-100' : 'opacity-0'
           }`}
         />

@@ -27,6 +27,10 @@ export interface PromptItem {
   category: string;
   imageUrl?: string;
   previewVideo?: string;
+  imageUrlTablet?: string;
+  previewVideoTablet?: string;
+  imageUrlMobile?: string;
+  previewVideoMobile?: string;
   fallbackIcon?: string;
   rating?: number;
   reviewsCount?: number;

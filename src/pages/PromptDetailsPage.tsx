@@ -220,9 +220,25 @@ export const PromptDetailsPage: React.FC = () => {
   const fullPromptText = prompt.promptTemplate || prompt.promptSnippet || prompt.description;
   const snippetText = prompt.promptSnippet || fullPromptText.slice(0, 600);
   const favorited = isFavorite(prompt.id);
-  const safeVideo = getSafeMediaUrl(prompt.previewVideo);
   const safeImage =
     prompt.imageUrl && isSafeUrl(prompt.imageUrl) ? prompt.imageUrl : undefined;
+  const hasTabletMedia = Boolean(prompt.previewVideoTablet || prompt.imageUrlTablet);
+  const hasMobileMedia = Boolean(prompt.previewVideoMobile || prompt.imageUrlMobile);
+  const activeVideoUrl =
+    device === 'tablet'
+      ? prompt.previewVideoTablet || prompt.previewVideo
+      : device === 'phone'
+      ? prompt.previewVideoMobile || prompt.previewVideo
+      : prompt.previewVideo;
+  const activeImageUrl =
+    device === 'tablet'
+      ? prompt.imageUrlTablet || prompt.imageUrl
+      : device === 'phone'
+      ? prompt.imageUrlMobile || prompt.imageUrl
+      : prompt.imageUrl;
+  const safeActiveVideo = getSafeMediaUrl(activeVideoUrl);
+  const safeActiveImage =
+    activeImageUrl && isSafeUrl(activeImageUrl) ? activeImageUrl : undefined;
   const promptUrl = getPromptUrl(prompt);
 
   const requireAuthAndCopy = (text: string, label: string, toastMsg?: string) => {
@@ -322,9 +338,9 @@ export const PromptDetailsPage: React.FC = () => {
 
   const deviceWrapperClass =
     device === 'phone'
-      ? 'h-[92%] aspect-[9/16] rounded-[24px] border-[5px] border-[#1E1E1C] shadow-2xl'
+      ? `h-[92%] ${hasMobileMedia ? 'aspect-[390/844]' : 'aspect-[9/16]'} rounded-[24px] border-[5px] border-[#1E1E1C] shadow-2xl`
       : device === 'tablet'
-      ? 'h-[90%] aspect-[4/3] rounded-[18px] border-[4px] border-[#1E1E1C] shadow-xl'
+      ? `h-[90%] ${hasTabletMedia ? 'aspect-[3/4]' : 'aspect-[4/3]'} rounded-[18px] border-[4px] border-[#1E1E1C] shadow-xl`
       : 'w-full h-full rounded-none border-0';
 
   const promptSchema = {
@@ -426,18 +442,26 @@ export const PromptDetailsPage: React.FC = () => {
                 <div
                   className={`relative overflow-hidden bg-[#121211] transition-all duration-300 ease-out flex items-center justify-center ${deviceWrapperClass}`}
                 >
-                  {device === 'video' && safeVideo ? (
+                  {device === 'video' && safeActiveVideo ? (
                     <video
-                      src={safeVideo}
-                      poster={safeImage}
+                      key={safeActiveVideo}
+                      src={safeActiveVideo}
+                      poster={safeActiveImage}
                       controls
                       autoPlay
                       loop
                       playsInline
-                      className="w-full h-full object-cover bg-black"
+                      className="w-full h-full object-contain bg-black"
                     />
                   ) : (
-                    <PromptMediaThumbnail prompt={prompt} mode="hero" />
+                    <PromptMediaThumbnail
+                      key={`${prompt.id}-${device}`}
+                      prompt={prompt}
+                      mode="hero"
+                      videoUrlOverride={activeVideoUrl}
+                      imageUrlOverride={activeImageUrl}
+                      fit="contain"
+                    />
                   )}
                 </div>
 

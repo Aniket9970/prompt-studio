@@ -35,7 +35,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (body.upsert === true) {
         const { data: existing } = await supabaseAdmin
           .from('prompts')
-          .select('id, preview_video, image_url')
+          .select('id, preview_video, image_url, preview_video_tablet, image_url_tablet, preview_video_mobile, image_url_mobile')
           .ilike('title', row.title)
           .limit(1)
           .maybeSingle();
@@ -51,11 +51,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (error) return res.status(500).json({ error: error.message });
 
           // Clean up replaced R2 assets server-side
-          if (existing.preview_video && existing.preview_video !== row.preview_video) {
-            await deleteR2Object(existing.preview_video).catch(() => {});
-          }
-          if (existing.image_url && existing.image_url !== row.image_url) {
-            await deleteR2Object(existing.image_url).catch(() => {});
+          const pairs: Array<[string | null | undefined, string | null | undefined]> = [
+            [existing.preview_video, row.preview_video],
+            [existing.image_url, row.image_url],
+            [existing.preview_video_tablet, row.preview_video_tablet],
+            [existing.image_url_tablet, row.image_url_tablet],
+            [existing.preview_video_mobile, row.preview_video_mobile],
+            [existing.image_url_mobile, row.image_url_mobile],
+          ];
+          for (const [oldUrl, newUrl] of pairs) {
+            if (oldUrl && oldUrl !== newUrl) {
+              await deleteR2Object(oldUrl).catch(() => {});
+            }
           }
 
           return res.status(200).json({ action: 'updated', data: updated });
@@ -80,7 +87,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       const { data: current } = await supabaseAdmin
         .from('prompts')
-        .select('preview_video, image_url')
+        .select('preview_video, image_url, preview_video_tablet, image_url_tablet, preview_video_mobile, image_url_mobile')
         .eq('id', id)
         .maybeSingle();
 
@@ -95,6 +102,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       if (updated.imageUrl !== undefined) payload.image_url = updated.imageUrl || null;
       if (updated.previewVideo !== undefined) payload.preview_video = updated.previewVideo || null;
+      if (updated.previewVideoTablet !== undefined) payload.preview_video_tablet = updated.previewVideoTablet || null;
+      if (updated.imageUrlTablet !== undefined) payload.image_url_tablet = updated.imageUrlTablet || null;
+      if (updated.previewVideoMobile !== undefined) payload.preview_video_mobile = updated.previewVideoMobile || null;
+      if (updated.imageUrlMobile !== undefined) payload.image_url_mobile = updated.imageUrlMobile || null;
       if (updated.promptTemplate !== undefined) {
         const tpl = String(updated.promptTemplate);
         payload.prompt_template = tpl;
@@ -117,19 +128,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       if (error) return res.status(500).json({ error: error.message });
 
-      if (
-        current?.preview_video &&
-        updated.previewVideo !== undefined &&
-        current.preview_video !== updated.previewVideo
-      ) {
-        await deleteR2Object(current.preview_video).catch(() => {});
-      }
-      if (
-        current?.image_url &&
-        updated.imageUrl !== undefined &&
-        current.image_url !== updated.imageUrl
-      ) {
-        await deleteR2Object(current.image_url).catch(() => {});
+      const cleanupPairs: Array<[string | null | undefined, string | null | undefined, unknown]> = [
+        [current?.preview_video, updated.previewVideo, updated.previewVideo],
+        [current?.image_url, updated.imageUrl, updated.imageUrl],
+        [current?.preview_video_tablet, updated.previewVideoTablet, updated.previewVideoTablet],
+        [current?.image_url_tablet, updated.imageUrlTablet, updated.imageUrlTablet],
+        [current?.preview_video_mobile, updated.previewVideoMobile, updated.previewVideoMobile],
+        [current?.image_url_mobile, updated.imageUrlMobile, updated.imageUrlMobile],
+      ];
+      for (const [oldUrl, newUrl, rawVal] of cleanupPairs) {
+        if (oldUrl && rawVal !== undefined && oldUrl !== newUrl) {
+          await deleteR2Object(oldUrl).catch(() => {});
+        }
       }
 
       return res.status(200).json({ data });
@@ -154,18 +164,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       const { data: existing } = await supabaseAdmin
         .from('prompts')
-        .select('preview_video, image_url')
+        .select('preview_video, image_url, preview_video_tablet, image_url_tablet, preview_video_mobile, image_url_mobile')
         .eq('id', id)
         .maybeSingle();
 
       const { error } = await supabaseAdmin.from('prompts').delete().eq('id', id);
       if (error) return res.status(500).json({ error: error.message });
 
-      if (existing?.preview_video) {
-        await deleteR2Object(existing.preview_video).catch(() => {});
-      }
-      if (existing?.image_url) {
-        await deleteR2Object(existing.image_url).catch(() => {});
+      for (const url of [
+        existing?.preview_video,
+        existing?.image_url,
+        existing?.preview_video_tablet,
+        existing?.image_url_tablet,
+        existing?.preview_video_mobile,
+        existing?.image_url_mobile,
+      ]) {
+        if (url) await deleteR2Object(url).catch(() => {});
       }
 
       return res.status(200).json({ deleted: true, id });
