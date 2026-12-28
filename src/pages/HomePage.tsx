@@ -4,7 +4,6 @@ import { TrendingSection } from '../components/TrendingSection';
 import { CategoryCarousel } from '../components/CategoryCarousel';
 import { FeaturedPrompts } from '../components/FeaturedPrompts';
 import { WorkflowSection } from '../components/WorkflowSection';
-import { FreeSampleSection } from '../components/FreeSampleSection';
 import { PricingSection } from '../components/PricingSection';
 import { GalleryReelSection } from '../components/GalleryReelSection';
 import { CtaBanner } from '../components/CtaBanner';
@@ -40,7 +39,6 @@ export const HomePage: React.FC = () => {
         />
       </div>
       <WorkflowSection />
-      <FreeSampleSection />
       <PricingSection />
       <GalleryReelSection />
       <CtaBanner />

@@ -98,11 +98,6 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/#sandbox" className="text-ink/80 hover:text-ink transition-colors">
-                  Open Sample
-                </Link>
-              </li>
-              <li>
                 <Link to="/#gallery" className="text-ink/80 hover:text-ink transition-colors">
                   Gallery Reel
                 </Link>

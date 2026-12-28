@@ -6,6 +6,8 @@ export interface BrandLogoProps {
   size?: 'sm' | 'md' | 'lg';
   theme?: 'light' | 'dark' | 'auto';
   animated?: boolean;
+  isPro?: boolean;
+  isLifetime?: boolean;
   className?: string;
 }
 
@@ -24,12 +26,15 @@ const WORDMARK_SIZES = {
 /**
  * propromptstudio — Foundry Mark (Concept D)
  * 256x256 integer Swiss grid with SW-NE diagonal symmetry.
+ * Pro & Lifetime members receive a luminous corner tile accent and compact tier pill.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'lockup',
   size = 'md',
   theme = 'auto',
   animated = false,
+  isPro = false,
+  isLifetime = false,
   className = '',
 }) => {
   const { theme: activeTheme } = useTheme();
@@ -37,8 +42,19 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   const isDark = resolvedTheme === 'dark';
 
   const primaryFill = isDark ? '#F4F4F5' : '#111113';
-  const tileFill = isDark ? '#9A9AA6' : '#848892';
+  const tileFill = isLifetime
+    ? '#E5C07B'
+    : isPro
+    ? '#6E9BFF'
+    : isDark
+    ? '#9A9AA6'
+    : '#848892';
   const inkClass = isDark ? 'text-[#F4F4F5]' : 'text-[#111113]';
+  const glowFilter = isLifetime
+    ? 'drop-shadow-[0_0_8px_rgba(229,192,123,0.65)]'
+    : isPro
+    ? 'drop-shadow-[0_0_8px_rgba(110,155,255,0.7)]'
+    : '';
 
   const symbol = (
     <svg
@@ -47,7 +63,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       fill="none"
       role="img"
       aria-label="propromptstudio Foundry Mark"
-      className={`${SYMBOL_SIZES[size]} shrink-0 overflow-visible`}
+      className={`${SYMBOL_SIZES[size]} shrink-0 overflow-visible ${glowFilter}`}
     >
       <g>
         <path
@@ -74,7 +90,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   }
 
   return (
-    <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
+    <span className={`inline-flex items-center gap-2 sm:gap-2.5 select-none ${className}`}>
       {symbol}
       <span
         className={`inline-flex items-baseline font-display font-medium ${WORDMARK_SIZES[size]} leading-none tracking-[-0.03em] whitespace-nowrap ${inkClass}`}
@@ -84,6 +100,17 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           studio
         </span>
       </span>
+      {isPro && (
+        <span
+          className={`font-mono text-[9px] font-medium uppercase tracking-[0.12em] px-1.5 py-0.5 rounded-full border leading-none shrink-0 ${
+            isLifetime
+              ? 'border-amber-300/45 bg-amber-400/15 text-amber-300 shadow-[0_0_12px_rgba(229,192,123,0.3)]'
+              : 'border-signal/45 bg-signal/15 text-signal shadow-[0_0_12px_rgba(110,155,255,0.35)]'
+          }`}
+        >
+          {isLifetime ? '∞' : 'PRO'}
+        </span>
+      )}
     </span>
   );
 };

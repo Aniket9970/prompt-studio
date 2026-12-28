@@ -127,17 +127,36 @@ export const AccountPage: React.FC = () => {
             <img
               src={userAvatar}
               alt={userDisplayName}
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-hairline bg-surface"
+              className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover bg-surface ${
+                subscription.hasProAccess
+                  ? subscription.plan === 'lifetime'
+                    ? 'border-2 border-amber-300/75 shadow-[0_0_20px_rgba(229,192,123,0.38)]'
+                    : 'border-2 border-signal/75 shadow-[0_0_20px_rgba(110,155,255,0.42)]'
+                  : 'border border-hairline'
+              }`}
             />
             <div>
               <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-1">
                 <h1 className="font-display font-medium text-2xl sm:text-3xl text-ink">
                   {userDisplayName}
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-mono text-[10px] uppercase tracking-[0.12em] flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" />
-                  Verified
-                </span>
+                {subscription.hasProAccess ? (
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] border flex items-center gap-1 ${
+                      subscription.plan === 'lifetime'
+                        ? 'bg-amber-400/15 text-amber-300 border-amber-300/40 shadow-[0_0_12px_rgba(229,192,123,0.28)]'
+                        : 'bg-signal/15 text-signal border-signal/40 shadow-[0_0_12px_rgba(110,155,255,0.32)]'
+                    }`}
+                  >
+                    <ShieldCheck className="w-3 h-3" />
+                    {subscription.plan === 'lifetime' ? 'Unlimited' : 'Pro'}
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-mono text-[10px] uppercase tracking-[0.12em] flex items-center gap-1">
+                    <ShieldCheck className="w-3 h-3" />
+                    Verified
+                  </span>
+                )}
               </div>
               <p className="text-xs sm:text-sm text-muted mb-2.5 break-all">{userEmail}</p>
 
