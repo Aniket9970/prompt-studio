@@ -119,25 +119,31 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt, variant = 'grid'
     );
   }
 
+  const tierLabel = isPaid ? 'PRO' : 'FREE';
+
   return (
-    <article className="group h-full flex flex-col bg-elevated border border-hairline rounded-[16px] overflow-hidden card-shadow hover:border-ink/30 transition-all duration-200">
-      {/* Exact 16:9 Website Preview Frame */}
-      <div className="relative aspect-video bg-surface overflow-hidden">
+    <article className="group flex flex-col">
+      {/* Pure Edge-to-Edge 16:9 Website Preview Frame */}
+      <div className="relative aspect-video rounded-[12px] overflow-hidden bg-surface border border-hairline group-hover:border-ink/30 transition-colors duration-200">
         <Link to={promptUrl} className="block w-full h-full">
           <div className="w-full h-full transition-transform duration-500 ease-out group-hover:scale-[1.03]">
             <PromptMediaThumbnail prompt={prompt} mode="card" />
           </div>
           {/* Bottom-only crisp hover scrim */}
-          <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/70 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
         </Link>
 
-        {/* Top-left Favorite Button */}
+        {/* Bottom-left Favorite Button (always accessible on touch, reveals on hover on desktop) */}
         <button
           type="button"
           onClick={handleToggleFavorite}
           title={favorited ? 'Remove from favourites' : 'Add to favourites'}
           aria-label={favorited ? 'Remove from favourites' : 'Add to favourites'}
-          className="absolute top-2.5 left-2.5 z-20 w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 border border-white/15 flex items-center justify-center transition-colors"
+          className={`absolute bottom-2.5 left-2.5 z-20 w-8 h-8 rounded-full bg-black/60 hover:bg-black/85 border border-white/15 flex items-center justify-center transition-all duration-200 ${
+            favorited
+              ? 'opacity-100'
+              : 'opacity-100 md:opacity-0 md:translate-y-1 md:group-hover:opacity-100 md:group-hover:translate-y-0'
+          }`}
         >
           <Heart
             className={`w-3.5 h-3.5 ${
@@ -145,11 +151,6 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt, variant = 'grid'
             }`}
           />
         </button>
-
-        {/* Top-right Category Tag */}
-        <span className="absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-md bg-black/60 border border-white/10 text-white font-mono text-[10px] uppercase tracking-[0.1em] pointer-events-none">
-          {prompt.category}
-        </span>
 
         {/* Bottom-right Quick Copy Pill */}
         <button
@@ -175,36 +176,26 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt, variant = 'grid'
         </button>
       </div>
 
-      {/* Quiet, High-Contrast Footer */}
-      <div className="p-4 flex flex-col flex-1 justify-between gap-3.5">
-        <div>
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <h3 className="font-display font-medium text-[16px] leading-snug text-ink truncate">
-              <Link to={promptUrl} className="hover:opacity-80 transition-opacity">
-                {prompt.title}
-              </Link>
-            </h3>
-            <span className="font-mono text-[10px] tabular-nums text-muted shrink-0">
-              {priceLabel}
-            </span>
-          </div>
-
-          <p className="text-[13px] text-muted line-clamp-2 leading-relaxed">
-            {prompt.description}
-          </p>
-        </div>
-
-        <div className="flex items-center justify-between pt-3 border-t border-hairline mt-auto text-xs">
-          <span className="text-muted truncate">
-            @{prompt.creator.handle.replace(/^@+/, '')}
-          </span>
-          <Link
-            to={promptUrl}
-            className="inline-flex items-center gap-1 font-medium text-ink/80 hover:text-ink transition-colors shrink-0 group/link"
-          >
-            <span>Inspect</span>
-            <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5" />
+      {/* MotionSites-Style Single-Line Minimal Caption */}
+      <div className="pt-3 px-0.5 flex items-center justify-between gap-3">
+        <h3 className="text-[15px] font-medium text-ink truncate leading-snug">
+          <Link to={promptUrl} className="hover:opacity-75 transition-opacity">
+            {prompt.title}
           </Link>
+        </h3>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-xs text-muted truncate max-w-[100px]">
+            {prompt.category}
+          </span>
+          <span
+            className={`font-mono text-[10px] px-1.5 py-0.5 rounded border leading-none tabular-nums ${
+              isPaid
+                ? 'border-signal/30 bg-signal/10 text-signal'
+                : 'border-hairline bg-surface text-muted'
+            }`}
+          >
+            {tierLabel}
+          </span>
         </div>
       </div>
     </article>

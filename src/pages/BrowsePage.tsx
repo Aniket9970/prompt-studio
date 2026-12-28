@@ -303,9 +303,6 @@ export const BrowsePage: React.FC = () => {
       {/* Header */}
       <header className="py-10 sm:py-16 border-b border-hairline hero-studio-light">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-2.5">
-            Full Catalog
-          </p>
           <h1 className="font-display font-medium text-4xl sm:text-6xl tracking-[-0.04em] leading-[0.98] text-ink mb-4">
             Browse prompts.
           </h1>

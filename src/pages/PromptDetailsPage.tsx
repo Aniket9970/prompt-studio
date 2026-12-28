@@ -15,6 +15,8 @@ import {
   Smartphone,
   Video,
   Maximize2,
+  Minimize2,
+  Download,
   BadgeCheck,
   ArrowRight,
   Layers,
@@ -26,6 +28,7 @@ import { PromptCard } from '../components/PromptCard';
 import { PromptMediaThumbnail } from '../components/PromptMediaThumbnail';
 import { useCart } from '../context/CartContext';
 import { useFavorites } from '../context/FavoritesContext';
+import { useSubscription } from '../context/SubscriptionContext';
 import { useAuth, useClerk } from '@clerk/react';
 import { getSafeMediaUrl, extractPromptId, getPromptUrl, isSafeUrl } from '../lib/utils';
 import { SEO } from '../components/SEO';
@@ -33,7 +36,69 @@ import { SEO } from '../components/SEO';
 type PreviewDevice = 'video' | 'desktop' | 'tablet' | 'phone';
 type SpecTab = 'prompt' | 'features' | 'use-cases';
 
-const BUILDER_TOOLS = ['Claude', 'Cursor', 'ChatGPT', 'Gemini', 'Bolt', 'Lovable'] as const;
+const AntigravityLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+    <path
+      d="M8 1.5L13.5 13H10.7L8 7.2L5.3 13H2.5L8 1.5Z"
+      fill="currentColor"
+    />
+    <path
+      d="M4.2 14.5C5.6 13.4 10.4 13.4 11.8 14.5"
+      stroke="currentColor"
+      strokeWidth="1.25"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+const ClaudeLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+    <path
+      d="M8 1.5V14.5M1.5 8H14.5M3.4 3.4L12.6 12.6M12.6 3.4L3.4 12.6"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+    <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+  </svg>
+);
+
+const CodexLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+    <rect x="1.75" y="2.25" width="12.5" height="11.5" rx="2.5" stroke="currentColor" strokeWidth="1.35" />
+    <path
+      d="M5 6.25L7.1 8L5 9.75M8.5 9.75H11"
+      stroke="currentColor"
+      strokeWidth="1.35"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+const CursorLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+    <path
+      d="M8 1.5L13.75 4.8V11.2L8 14.5L2.25 11.2V4.8L8 1.5Z"
+      stroke="currentColor"
+      strokeWidth="1.25"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M8 1.5L13.75 4.8L8 8.2L2.25 4.8L8 1.5Z"
+      fill="currentColor"
+      fillOpacity="0.22"
+    />
+    <path d="M8 8.2V14.5" stroke="currentColor" strokeWidth="1.25" />
+  </svg>
+);
+
+const BUILDER_TOOLS = [
+  { id: 'Antigravity', label: 'Antigravity', Icon: AntigravityLogo },
+  { id: 'Claude', label: 'Claude', Icon: ClaudeLogo },
+  { id: 'Codex', label: 'Codex', Icon: CodexLogo },
+  { id: 'Cursor', label: 'Cursor', Icon: CursorLogo },
+] as const;
 
 export const PromptDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -48,6 +113,7 @@ export const PromptDetailsPage: React.FC = () => {
   } = usePrompts();
   const { addToCart } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { subscription } = useSubscription();
   const { isSignedIn } = useAuth();
   const { openSignIn } = useClerk();
 
@@ -58,6 +124,7 @@ export const PromptDetailsPage: React.FC = () => {
   const [copiedState, setCopiedState] = useState<string | null>(null);
   const [remixText, setRemixText] = useState('');
   const [addedToCart, setAddedToCart] = useState(false);
+  const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [isFullscreenFallback, setIsFullscreenFallback] = useState(false);
 
@@ -204,6 +271,26 @@ export const PromptDetailsPage: React.FC = () => {
     setIsFullscreenFallback((prev) => !prev);
   };
 
+  const handleDownloadCode = () => {
+    if (!subscription.hasProAccess) {
+      setShowUpgradePrompt((prev) => !prev);
+      return;
+    }
+
+    const codeUrl = (prompt as unknown as { codeUrl?: string }).codeUrl;
+    if (codeUrl && isSafeUrl(codeUrl)) {
+      window.open(codeUrl, '_blank', 'noopener,noreferrer');
+      showToast('Opening source code package download...');
+      return;
+    }
+
+    navigator.clipboard.writeText(fullPromptText);
+    trackPromptCopy(prompt.id);
+    showToast(
+      'Full source code package will be linked here shortly — prompt copied to clipboard in the meantime'
+    );
+  };
+
   // Real, context-aware web/3D/AI use cases derived from the prompt's category & format
   const dynamicUseCases = [
     {
@@ -214,7 +301,7 @@ export const PromptDetailsPage: React.FC = () => {
     {
       icon: Layers,
       title: 'Client Pitches & Rapid Prototypes',
-      body: `Paste into Claude, Cursor, Bolt, or Lovable to deliver live interactive directions in minutes instead of static Figma screenshots.`,
+      body: `Paste into Antigravity, Claude, Codex, or Cursor to deliver live interactive directions in minutes instead of static Figma screenshots.`,
     },
     {
       icon: Zap,
@@ -225,9 +312,9 @@ export const PromptDetailsPage: React.FC = () => {
 
   const deviceWrapperClass =
     device === 'phone'
-      ? 'w-[280px] sm:w-[310px] aspect-[9/16] max-h-[540px] rounded-[28px] border-[6px] border-[#1E1E1C] shadow-2xl'
+      ? 'h-[92%] aspect-[9/16] rounded-[24px] border-[5px] border-[#1E1E1C] shadow-2xl'
       : device === 'tablet'
-      ? 'w-[82%] sm:w-[68%] aspect-[4/3] max-h-[520px] rounded-[20px] border-[4px] border-[#1E1E1C] shadow-xl'
+      ? 'h-[90%] aspect-[4/3] rounded-[18px] border-[4px] border-[#1E1E1C] shadow-xl'
       : 'w-full h-full rounded-none border-0';
 
   const promptSchema = {
@@ -273,105 +360,125 @@ export const PromptDetailsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Split Hero Workspace (Reelmark-v2 Inspired: ~60% Preview Stage / ~40% Action Card) */}
+      {/* Split Hero Workspace (True 16:9 Stage / Compact Action Card) */}
       <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-12 sm:pb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-          {/* LEFT: Interactive Preview Stage */}
-          <div className="lg:col-span-7 flex flex-col">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          {/* LEFT: True 16:9 (1920x1080) Interactive Preview Stage */}
+          <div className="lg:col-span-8">
             <div
-              ref={stageRef}
               className={
                 isFullscreenFallback
-                  ? 'fixed inset-4 z-50 rounded-[16px] bg-[#09090B] border border-white/15 overflow-hidden flex items-center justify-center shadow-2xl'
-                  : 'relative flex-1 min-h-[340px] sm:min-h-[460px] lg:min-h-[520px] rounded-[16px] bg-surface border border-hairline overflow-hidden flex items-center justify-center card-shadow'
+                  ? 'fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-8'
+                  : 'w-full'
               }
+              onClick={isFullscreenFallback ? () => setIsFullscreenFallback(false) : undefined}
             >
-              {/* Floating Top-Left Back Pill */}
-              <button
-                type="button"
-                onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/browse'))}
-                className="absolute top-4 left-4 z-20 h-9 px-3.5 rounded-full bg-black/55 hover:bg-black/75 border border-white/15 backdrop-blur-md text-white text-xs font-medium inline-flex items-center gap-1.5 transition-standard"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back</span>
-              </button>
-
-              {/* Floating Top-Right Like Pill */}
-              <button
-                type="button"
-                onClick={() => toggleFavorite(prompt)}
-                className="absolute top-4 right-4 z-20 h-9 px-3.5 rounded-full bg-black/55 hover:bg-black/75 border border-white/15 backdrop-blur-md text-white text-xs font-medium inline-flex items-center gap-1.5 transition-standard tabular-nums"
-              >
-                <Heart
-                  className={`w-3.5 h-3.5 ${
-                    favorited ? 'fill-rose-500 text-rose-500' : 'text-white'
-                  }`}
-                />
-                <span>{(prompt.likes || 0) + (favorited ? 1 : 0)}</span>
-              </button>
-
-              {/* Viewport-Resizing Preview Frame */}
               <div
-                className={`relative overflow-hidden bg-[#121211] transition-all duration-300 ease-out flex items-center justify-center ${deviceWrapperClass}`}
+                ref={stageRef}
+                onClick={isFullscreenFallback ? (e) => e.stopPropagation() : undefined}
+                className={
+                  isFullscreenFallback
+                    ? 'relative aspect-video w-full max-w-[1440px] max-h-[85vh] rounded-[14px] bg-[#09090B] border border-white/15 overflow-hidden flex items-center justify-center shadow-2xl'
+                    : 'relative aspect-video w-full rounded-[14px] bg-surface border border-hairline overflow-hidden flex items-center justify-center card-shadow'
+                }
               >
-                {device === 'video' && safeVideo ? (
-                  <video
-                    src={safeVideo}
-                    poster={safeImage}
-                    controls
-                    autoPlay
-                    loop
-                    playsInline
-                    className="w-full h-full object-cover bg-black"
-                  />
-                ) : (
-                  <PromptMediaThumbnail prompt={prompt} mode="hero" />
-                )}
-              </div>
-
-              {/* Floating Bottom Capsule Toolbar (Reelmark-v2 signature) */}
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5 p-1 rounded-full bg-black/65 border border-white/15 backdrop-blur-md text-white shadow-lg max-w-[92%] overflow-x-auto no-scrollbar">
-                {(
-                  [
-                    { id: 'video', label: 'Video', icon: Video },
-                    { id: 'desktop', label: 'Desktop', icon: Monitor },
-                    { id: 'tablet', label: 'Tablet', icon: Tablet },
-                    { id: 'phone', label: 'Phone', icon: Smartphone },
-                  ] as const
-                ).map(({ id: modeId, label, icon: Icon }) => {
-                  const active = device === modeId;
-                  return (
-                    <button
-                      key={modeId}
-                      type="button"
-                      onClick={() => setDevice(modeId)}
-                      className={`h-8 px-3 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 transition-standard whitespace-nowrap ${
-                        active
-                          ? 'bg-white text-[#141413]'
-                          : 'text-white/75 hover:text-white'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">{label}</span>
-                    </button>
-                  );
-                })}
-                <span className="w-px h-4 bg-white/20 mx-1" />
+                {/* Floating Top-Left Back Pill */}
                 <button
                   type="button"
-                  onClick={handleFullscreen}
-                  aria-label="Toggle fullscreen preview"
-                  className="h-8 w-8 rounded-full inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                  onClick={() =>
+                    isFullscreenFallback
+                      ? setIsFullscreenFallback(false)
+                      : window.history.length > 1
+                      ? navigate(-1)
+                      : navigate('/browse')
+                  }
+                  className="absolute top-3.5 left-3.5 z-20 h-9 px-3.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 backdrop-blur-md text-white text-xs font-medium inline-flex items-center gap-1.5 transition-standard"
                 >
-                  <Maximize2 className="w-3.5 h-3.5" />
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>{isFullscreenFallback ? 'Close' : 'Back'}</span>
                 </button>
+
+                {/* Floating Top-Right Like Pill */}
+                <button
+                  type="button"
+                  onClick={() => toggleFavorite(prompt)}
+                  className="absolute top-3.5 right-3.5 z-20 h-9 px-3.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 backdrop-blur-md text-white text-xs font-medium inline-flex items-center gap-1.5 transition-standard tabular-nums"
+                >
+                  <Heart
+                    className={`w-3.5 h-3.5 ${
+                      favorited ? 'fill-rose-500 text-rose-500' : 'text-white'
+                    }`}
+                  />
+                  <span>{(prompt.likes || 0) + (favorited ? 1 : 0)}</span>
+                </button>
+
+                {/* Viewport-Resizing Preview Frame */}
+                <div
+                  className={`relative overflow-hidden bg-[#121211] transition-all duration-300 ease-out flex items-center justify-center ${deviceWrapperClass}`}
+                >
+                  {device === 'video' && safeVideo ? (
+                    <video
+                      src={safeVideo}
+                      poster={safeImage}
+                      controls
+                      autoPlay
+                      loop
+                      playsInline
+                      className="w-full h-full object-cover bg-black"
+                    />
+                  ) : (
+                    <PromptMediaThumbnail prompt={prompt} mode="hero" />
+                  )}
+                </div>
+
+                {/* Floating Bottom Capsule Toolbar */}
+                <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5 p-1 rounded-full bg-black/65 border border-white/15 backdrop-blur-md text-white shadow-lg max-w-[92%] overflow-x-auto no-scrollbar">
+                  {(
+                    [
+                      { id: 'video', label: 'Video', icon: Video },
+                      { id: 'desktop', label: 'Desktop', icon: Monitor },
+                      { id: 'tablet', label: 'Tablet', icon: Tablet },
+                      { id: 'phone', label: 'Phone', icon: Smartphone },
+                    ] as const
+                  ).map(({ id: modeId, label, icon: Icon }) => {
+                    const active = device === modeId;
+                    return (
+                      <button
+                        key={modeId}
+                        type="button"
+                        onClick={() => setDevice(modeId)}
+                        className={`h-8 px-3 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 transition-standard whitespace-nowrap ${
+                          active
+                            ? 'bg-white text-[#141413]'
+                            : 'text-white/75 hover:text-white'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">{label}</span>
+                      </button>
+                    );
+                  })}
+                  <span className="w-px h-4 bg-white/20 mx-1" />
+                  <button
+                    type="button"
+                    onClick={handleFullscreen}
+                    aria-label={isFullscreenFallback ? 'Exit fullscreen preview' : 'Toggle fullscreen preview'}
+                    className="h-8 w-8 rounded-full inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                  >
+                    {isFullscreenFallback ? (
+                      <Minimize2 className="w-3.5 h-3.5" />
+                    ) : (
+                      <Maximize2 className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
           {/* RIGHT: Elevated Action & Metadata Card */}
-          <div className="lg:col-span-5">
-            <div className="h-full rounded-[16px] bg-elevated border border-hairline p-6 sm:p-7 flex flex-col card-shadow">
+          <div className="lg:col-span-4">
+            <div className="rounded-[16px] bg-elevated border border-hairline p-5 sm:p-6 flex flex-col card-shadow">
               {/* Top Row: Badges + Info Popover */}
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div className="flex flex-wrap items-center gap-2">
@@ -468,7 +575,7 @@ export const PromptDetailsPage: React.FC = () => {
               </div>
 
               {/* Primary Split CTA Row (Copy Full Prompt ⌄ + Share) */}
-              <div className="flex items-center gap-2.5 mb-5">
+              <div className="flex items-center gap-2 mb-3">
                 <div className="relative flex-1 flex" ref={copyMenuRef}>
                   <button
                     type="button"
@@ -479,7 +586,7 @@ export const PromptDetailsPage: React.FC = () => {
                         'Full Master Prompt copied to clipboard'
                       )
                     }
-                    className={`flex-1 h-12 px-5 rounded-l-full text-sm font-medium inline-flex items-center justify-center gap-2 transition-standard ${
+                    className={`flex-1 h-11 px-4 rounded-l-full text-sm font-medium inline-flex items-center justify-center gap-2 transition-standard ${
                       copiedState === 'full'
                         ? 'bg-emerald-600 text-white'
                         : 'bg-ink text-canvas hover:opacity-90'
@@ -502,13 +609,13 @@ export const PromptDetailsPage: React.FC = () => {
                     type="button"
                     onClick={() => setCopyMenuOpen((v) => !v)}
                     aria-label="More prompt actions"
-                    className="h-12 w-11 rounded-r-full bg-ink text-canvas border-l border-canvas/15 flex items-center justify-center hover:opacity-90 transition-standard"
+                    className="h-11 w-10 rounded-r-full bg-ink text-canvas border-l border-canvas/15 flex items-center justify-center hover:opacity-90 transition-standard"
                   >
                     <ChevronDown className="w-4 h-4" />
                   </button>
 
                   {copyMenuOpen && (
-                    <div className="absolute right-0 top-14 w-56 rounded-2xl bg-elevated border border-hairline shadow-card-hover p-1.5 z-30 text-xs">
+                    <div className="absolute right-0 top-12 mt-1 w-56 rounded-2xl bg-elevated border border-hairline shadow-card-hover p-1.5 z-30 text-xs">
                       <button
                         type="button"
                         onClick={() => {
@@ -536,48 +643,104 @@ export const PromptDetailsPage: React.FC = () => {
                   type="button"
                   onClick={handleShare}
                   aria-label="Share prompt"
-                  className="w-12 h-12 rounded-full border border-hairline bg-canvas text-ink hover:bg-surface flex items-center justify-center shrink-0 transition-standard"
+                  className="w-11 h-11 rounded-full border border-hairline bg-canvas text-ink hover:bg-surface flex items-center justify-center shrink-0 transition-standard"
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* AI Builder Quick Handoff Pills */}
-              <div className="mb-6">
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mb-2.5">
-                  One-Click Handoff
+              {/* Download Full Code (Paid / Pro Plan Gated) */}
+              <div className="mb-5">
+                <button
+                  type="button"
+                  onClick={handleDownloadCode}
+                  className="w-full h-11 px-4 rounded-full border border-hairline bg-surface hover:bg-hairline/70 text-ink text-sm font-medium inline-flex items-center justify-between gap-2 transition-standard"
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    {subscription.hasProAccess ? (
+                      <Download className="w-4 h-4 text-ink shrink-0" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5 text-muted shrink-0" />
+                    )}
+                    <span className="truncate">Download Full Code</span>
+                  </span>
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded border border-signal/30 bg-signal/10 text-signal leading-none shrink-0">
+                    PRO
+                  </span>
+                </button>
+                <p className="mt-1.5 text-[11px] text-muted px-1">
+                  Complete source code · Included in Pro &amp; Unlimited plans
                 </p>
-                <div className="grid grid-cols-3 gap-2">
-                  {BUILDER_TOOLS.map((tool) => (
-                    <button
-                      key={tool}
-                      type="button"
-                      onClick={() =>
-                        requireAuthAndCopy(
-                          fullPromptText,
-                          tool,
-                          `Copied for ${tool} — paste straight into a new chat!`
-                        )
-                      }
-                      className={`h-9 rounded-full border text-xs font-medium transition-standard ${
-                        copiedState === tool
-                          ? 'bg-emerald-600 text-white border-emerald-600'
-                          : 'bg-canvas border-hairline text-ink hover:bg-surface hover:border-ink/25'
-                      }`}
-                    >
-                      {copiedState === tool ? 'Copied ✓' : tool}
-                    </button>
-                  ))}
+
+                {!subscription.hasProAccess && showUpgradePrompt && (
+                  <div className="mt-3 p-3.5 rounded-xl bg-surface border border-hairline text-xs space-y-2.5">
+                    <p className="text-ink font-medium leading-snug">
+                      Upgrade to Studio Pro or Unlimited to download the complete source code package.
+                    </p>
+                    <p className="text-muted leading-relaxed">
+                      Start with 1 month free — no credit card required — or grab lifetime access once.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <Link
+                        to="/checkout?plan=pro"
+                        className="h-8 px-3.5 rounded-full bg-ink text-canvas font-medium inline-flex items-center gap-1 hover:opacity-90 transition-standard"
+                      >
+                        <span>Start Free Month</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </Link>
+                      <Link
+                        to="/#pricing"
+                        className="h-8 px-3.5 rounded-full border border-hairline bg-elevated text-ink font-medium inline-flex items-center hover:bg-canvas transition-standard"
+                      >
+                        View Plans
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* AI Builder Logo Bar (Copy for Antigravity, Claude, Codex, Cursor) */}
+              <div className="mb-5">
+                <p className="text-xs text-muted mb-2">Copy for</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {BUILDER_TOOLS.map(({ id: toolId, label, Icon }) => {
+                    const isCopied = copiedState === toolId;
+                    return (
+                      <button
+                        key={toolId}
+                        type="button"
+                        onClick={() =>
+                          requireAuthAndCopy(
+                            fullPromptText,
+                            toolId,
+                            `Copied for ${label} — paste into a new session!`
+                          )
+                        }
+                        className={`h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center justify-center gap-2 transition-standard ${
+                          isCopied
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-canvas border-hairline text-ink hover:bg-surface hover:border-ink/25'
+                        }`}
+                      >
+                        {isCopied ? (
+                          <Check className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <Icon className="w-4 h-4 shrink-0" />
+                        )}
+                        <span className="truncate">{isCopied ? 'Copied' : label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Inline Prompt Remix Bar (Reelmark-v2 "Edit visuals" pattern) */}
+              {/* Inline Prompt Remix Bar */}
               <form
                 onSubmit={handleCopyRemix}
-                className="mt-auto pt-5 border-t border-hairline"
+                className="pt-4 border-t border-hairline"
               >
-                <label className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted block mb-2">
-                  Quick Remix Before Copy
+                <label className="text-xs text-muted block mb-2">
+                  Quick remix before copy
                 </label>
                 <div className="flex items-center p-1.5 rounded-xl bg-surface border border-hairline focus-within:border-signal transition-colors">
                   <input
@@ -753,9 +916,6 @@ export const PromptDetailsPage: React.FC = () => {
         <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-14 border-t border-hairline">
           <div className="flex items-end justify-between gap-4 mb-10">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted mb-2">
-                Continue Exploring
-              </p>
               <h2 className="font-display font-medium text-2xl sm:text-4xl tracking-[-0.035em] text-ink">
                 More studio builds.
               </h2>
@@ -768,7 +928,7 @@ export const PromptDetailsPage: React.FC = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-8">
             {relatedPrompts.map((rel) => (
               <PromptCard key={rel.id} prompt={rel} />
             ))}

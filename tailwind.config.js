@@ -38,10 +38,9 @@ export default {
         },
       },
       fontFamily: {
-        display: ['"Inter Tight"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        editorial: ['"Instrument Serif"', 'Georgia', 'serif'],
-        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        display: ['Switzer', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        sans: ['Switzer', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       boxShadow: {
         card: '0px 1px 0px rgba(255, 255, 255, 0.04) inset, 0px 8px 24px -12px rgba(0, 0, 0, 0.45)',

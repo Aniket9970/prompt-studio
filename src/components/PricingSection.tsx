@@ -61,9 +61,6 @@ export const PricingSection: React.FC = () => {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-2.5">
-              Membership · 1 Month Free
-            </p>
             <h2 className="font-display font-medium text-3xl sm:text-5xl tracking-[-0.035em] leading-[1.02] text-ink">
               Simple pricing for builders.
             </h2>
@@ -258,9 +255,6 @@ export const PricingSection: React.FC = () => {
           className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 pt-4 scroll-mt-20 sm:scroll-mt-24"
         >
           <div className="lg:col-span-4">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-2.5">
-              FAQ
-            </p>
             <h3 className="font-display font-medium text-2xl sm:text-4xl tracking-[-0.03em] text-ink leading-tight mb-3">
               Before you build.
             </h3>

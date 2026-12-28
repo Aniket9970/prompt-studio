@@ -10,10 +10,6 @@ export const CtaBanner: React.FC = () => {
         <div className="relative z-10 flex flex-col items-center max-w-2xl mx-auto">
           <BrandLogo variant="symbol" size="lg" className="mb-7 opacity-90" />
 
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-4">
-            1 Month Free · <span className="line-through">$9</span> $0 Today · No Credit Card Required
-          </p>
-
           <h2 className="font-display text-3xl sm:text-5xl lg:text-[56px] font-medium tracking-[-0.035em] leading-[0.98] mb-5 text-ink">
             Ship sites that don&apos;t look AI-made.
           </h2>

@@ -64,9 +64,6 @@ export const WorkflowSection: React.FC = () => {
         {/* Clean Swiss Typographic Header */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mb-14 sm:mb-16 items-end">
           <div className="lg:col-span-7">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-3">
-              Prompt Architecture
-            </p>
             <h2 className="font-display font-medium text-3xl sm:text-5xl lg:text-[56px] tracking-[-0.035em] leading-[0.98] text-ink">
               Engineered to run on the first pass.
             </h2>

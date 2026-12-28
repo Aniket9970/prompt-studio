@@ -46,9 +46,6 @@ export const FreeSampleSection: React.FC = () => {
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-2.5">
-              Open Sample · No Signup Required
-            </p>
             <h2 className="font-display font-medium text-3xl sm:text-5xl tracking-[-0.035em] leading-[1.02] text-ink">
               Inspect a complete prompt.
             </h2>

@@ -49,9 +49,6 @@ export const TrendingSection: React.FC = () => {
         {/* Clean Monochrome Editorial Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-2.5">
-              Most Copied This Week
-            </p>
             <h2 className="font-display font-medium text-3xl sm:text-5xl tracking-[-0.035em] leading-[1.02] text-ink">
               Trending previews.
             </h2>

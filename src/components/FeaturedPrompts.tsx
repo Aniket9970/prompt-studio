@@ -87,9 +87,6 @@ export const FeaturedPrompts: React.FC<FeaturedPromptsProps> = ({
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-2.5">
-              Live Library
-            </p>
             <h2 className="font-display font-medium text-3xl sm:text-5xl tracking-[-0.035em] leading-[1.02] text-ink">
               Interactive catalog.
             </h2>
@@ -123,7 +120,7 @@ export const FeaturedPrompts: React.FC<FeaturedPromptsProps> = ({
         </div>
 
         {paginatedPrompts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-8">
             {paginatedPrompts.map((prompt) => (
               <PromptCard key={prompt.id} prompt={prompt} />
             ))}

@@ -65,27 +65,14 @@ export const Hero: React.FC<HeroProps> = ({ searchQuery, onSearchChange }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left: Editorial Copy & Search */}
           <div className="lg:col-span-6">
-            <motion.p
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-5"
-            >
-              3D WebGL &amp; Motion Prompt Foundry
-            </motion.p>
-
-            {/* The ONE intentional Instrument Serif italic accent on the page (monochrome silver, never loud blue) */}
             <motion.h1
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-              className="font-display font-medium text-[clamp(2.65rem,5.4vw,4.85rem)] leading-[0.95] tracking-[-0.04em] text-ink mb-6 max-w-[13.5ch]"
+              className="font-display font-medium text-[clamp(2.65rem,5.4vw,4.65rem)] leading-[0.98] tracking-[-0.04em] text-ink mb-6 max-w-[13.5ch]"
             >
-              Master prompts that ship like a{' '}
-              <span className="font-editorial italic font-normal text-[1.16em] text-muted tracking-normal">
-                studio
-              </span>
-              .
+              Master prompts that{' '}
+              <span className="text-muted">ship like a studio.</span>
             </motion.h1>
 
             <motion.p
@@ -190,7 +177,7 @@ export const Hero: React.FC<HeroProps> = ({ searchQuery, onSearchChange }) => {
 
                   <div className="absolute inset-x-5 bottom-4 flex items-end justify-between gap-4 text-white z-10">
                     <div className="min-w-0">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/70 block mb-0.5">
+                      <span className="text-[11px] text-white/75 block mb-0.5">
                         {activePrompt.category}
                       </span>
                       <p className="font-display font-medium text-lg sm:text-xl leading-tight truncate">
