@@ -1,7 +1,25 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Twitter, Instagram, Linkedin } from 'lucide-react';
+import { ArrowRight, Check, Instagram, Mail } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
+
+const ThreadsIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.9"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M19 12a7 7 0 1 0-2.1 5" />
+    <path d="M15.5 11.5c-.2-2-1.4-3.3-3.4-3.3-1.6 0-2.8.8-3.2 2" />
+    <path d="M15.6 12.2c0 2.1-1.3 3.4-3.2 3.4-1.6 0-2.8-.9-2.8-2.2 0-1.4 1.2-2.2 3-2.2 1.1 0 2.1.2 3 .7" />
+    <path d="M15.5 11.5c0 2.4.8 4 2.3 4 1.1 0 1.7-.9 1.7-2.6" />
+  </svg>
+);
 
 export const Footer: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -9,148 +27,159 @@ export const Footer: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (email) {
+    if (email.trim()) {
       setSubscribed(true);
       setEmail('');
     }
   };
 
   return (
-    <footer className="pt-12 sm:pt-20 pb-8 sm:pb-12 border-t border-[#E4E1D8] bg-[#FAF9F6]">
-      <div className="max-w-[1152px] mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-12 mb-12 sm:mb-20">
-          {/* Brand Info */}
-          <div className="lg:col-span-1">
-            <Link to="/" className="inline-flex items-center group mb-4 sm:mb-6">
+    <footer className="border-t border-hairline bg-canvas text-ink transition-colors duration-300">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 mb-14 sm:mb-16">
+          <div className="lg:col-span-4">
+            <Link to="/" className="inline-flex items-center group mb-4">
               <BrandLogo size="sm" />
             </Link>
-            <p className="text-[#767B86] text-sm leading-relaxed mb-8">
-              Curated 3D WebGL, interactive apps, and production-ready AI prompts engineered for serious builders.
+            <p className="text-sm text-muted leading-relaxed max-w-xs mb-4">
+              Curated single-file 3D WebGL, interactive motion, and editorial Master Prompts built for serious AI builders.
             </p>
-            <div className="flex gap-4">
+            <a
+              href="mailto:contact@propromptstudio.in"
+              className="inline-block font-mono text-xs text-ink/85 hover:text-signal transition-colors mb-5"
+            >
+              contact@propromptstudio.in
+            </a>
+            <div className="flex items-center gap-2.5">
               <a
-                href="#"
-                aria-label="Twitter"
-                className="w-8 h-8 rounded-lg bg-[#F7F8FC] border border-[#E8E9F0] flex items-center justify-center text-[#8B8E9A] hover:text-[#1A1A18] hover:border-[#1A1A18] transition-standard"
-              >
-                <Twitter className="w-4 h-4" />
-              </a>
-              <a
-                href="#"
-                aria-label="Instagram"
-                className="w-8 h-8 rounded-lg bg-[#F7F8FC] border border-[#E8E9F0] flex items-center justify-center text-[#8B8E9A] hover:text-[#1A1A18] hover:border-[#1A1A18] transition-standard"
+                href="https://www.instagram.com/propromptstudio"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Follow ProPrompt Studio on Instagram"
+                title="Instagram (@propromptstudio)"
+                className="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center text-muted hover:text-ink hover:border-ink/30 transition-standard"
               >
                 <Instagram className="w-4 h-4" />
               </a>
               <a
-                href="#"
-                aria-label="LinkedIn"
-                className="w-8 h-8 rounded-lg bg-[#F7F8FC] border border-[#E8E9F0] flex items-center justify-center text-[#8B8E9A] hover:text-[#1A1A18] hover:border-[#1A1A18] transition-standard"
+                href="https://www.threads.net/@propromptstudio"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Follow ProPrompt Studio on Threads"
+                title="Threads (@propromptstudio)"
+                className="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center text-muted hover:text-ink hover:border-ink/30 transition-standard"
               >
-                <Linkedin className="w-4 h-4" />
+                <ThreadsIcon className="w-4 h-4" />
+              </a>
+              <a
+                href="mailto:contact@propromptstudio.in"
+                aria-label="Email contact@propromptstudio.in"
+                title="contact@propromptstudio.in"
+                className="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center text-muted hover:text-ink hover:border-ink/30 transition-standard"
+              >
+                <Mail className="w-4 h-4" />
               </a>
             </div>
           </div>
 
-          {/* Marketplace & Account Column */}
-          <div>
-            <h4 className="font-bold mb-6 text-[#1A1A18] text-sm tracking-wide">Account & Library</h4>
-            <ul className="space-y-4 text-sm">
+          <div className="lg:col-span-2">
+            <h4 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mb-4">
+              Library
+            </h4>
+            <ul className="space-y-2.5 text-sm">
               <li>
-                <Link to="/browse" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
-                  Browse All Prompts
+                <Link to="/browse" className="text-ink/80 hover:text-ink transition-colors">
+                  All Prompts
                 </Link>
               </li>
               <li>
-                <Link to="/account?tab=orders" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
-                  Order History
+                <Link to="/#trending" className="text-ink/80 hover:text-ink transition-colors">
+                  Trending Previews
                 </Link>
               </li>
               <li>
-                <Link to="/account?tab=collection" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
-                  Your Collection
+                <Link to="/#sandbox" className="text-ink/80 hover:text-ink transition-colors">
+                  Open Sample
                 </Link>
               </li>
               <li>
-                <Link to="/account?tab=favourites" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
-                  Favourites
+                <Link to="/#gallery" className="text-ink/80 hover:text-ink transition-colors">
+                  Gallery Reel
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Company Column */}
-          <div>
-            <h4 className="font-bold mb-6 text-[#1A1A18] text-sm tracking-wide">Company</h4>
-            <ul className="space-y-4 text-sm">
+          <div className="lg:col-span-2">
+            <h4 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mb-4">
+              Marketplace
+            </h4>
+            <ul className="space-y-2.5 text-sm">
               <li>
-                <a href="#about" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
-                  About Us
-                </a>
+                <Link to="/#workflow" className="text-ink/80 hover:text-ink transition-colors">
+                  Architecture
+                </Link>
               </li>
               <li>
-                <a href="#careers" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
-                  Careers
-                </a>
+                <Link to="/#pricing" className="text-ink/80 hover:text-ink transition-colors">
+                  Pricing Plans
+                </Link>
               </li>
               <li>
-                <a href="#privacy" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
-                  Privacy Policy
-                </a>
+                <Link to="/#faq" className="text-ink/80 hover:text-ink transition-colors">
+                  FAQ
+                </Link>
               </li>
               <li>
-                <a href="#terms" className="text-[#8B8E9A] hover:text-[#1A1A18] transition-colors">
-                  Terms of Service
-                </a>
+                <Link to="/account" className="text-ink/80 hover:text-ink transition-colors">
+                  Account &amp; Orders
+                </Link>
               </li>
             </ul>
           </div>
 
-          {/* Newsletter Column */}
-          <div>
-            <h4 className="font-bold mb-6 text-[#1A1A18] text-sm tracking-wide">Newsletter</h4>
-            <p className="text-sm text-[#8B8E9A] mb-4">
-              Get the best prompts delivered to your inbox.
+          <div className="lg:col-span-4">
+            <h4 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mb-4">
+              Weekly Drops
+            </h4>
+            <p className="text-sm text-muted leading-relaxed mb-4">
+              Fresh 3D, WebGL, and scroll-motion Master Prompts delivered straight to your inbox.
             </p>
             {subscribed ? (
-              <div className="p-3 bg-[#F0FDF4] border border-[#DCFCE7] rounded-xl text-xs font-semibold text-[#16A34A]">
-                ✓ Thank you for subscribing!
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/10 text-emerald-500 text-xs font-medium">
+                <Check className="w-3.5 h-3.5" />
+                <span>You&apos;re subscribed to weekly drops.</span>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+              <form
+                onSubmit={handleSubmit}
+                className="flex items-center p-1.5 rounded-xl bg-surface border border-hairline focus-within:border-signal transition-colors"
+              >
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email address"
-                  className="w-full h-12 px-4 bg-[#F7F8FC] border border-[#E8E9F0] rounded-xl focus:outline-none focus:border-[#8AAAFF] transition-standard text-sm text-[#1A1A18]"
+                  placeholder="you@studio.com"
+                  className="flex-1 min-w-0 bg-transparent px-3 text-sm text-ink placeholder:text-muted/70 focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="h-12 bg-[#1A1A18] text-white rounded-xl font-semibold hover:bg-[#3A3A42] transition-standard text-sm"
+                  aria-label="Subscribe to weekly drops"
+                  className="w-8 h-8 rounded-lg bg-ink text-canvas flex items-center justify-center shrink-0 hover:opacity-90 transition-standard"
                 >
-                  Subscribe
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </form>
             )}
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-8 border-t border-[#E4E1D8] flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-[#767B86]">
-          <p>© 2026 ProPrompt Studio. All rights reserved.</p>
-          <div className="flex gap-6">
-            <a href="#status" className="hover:text-[#1A1A18] transition-colors">
-              Status
-            </a>
-            <a href="#security" className="hover:text-[#1A1A18] transition-colors">
-              Security
-            </a>
-            <a href="#support" className="hover:text-[#1A1A18] transition-colors">
-              Contact Support
-            </a>
-          </div>
+        <div className="pt-6 border-t border-hairline flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-muted">
+          <p>© 2026 pro promptstudio · All rights reserved.</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em]">
+            One-shot 3D &amp; motion prompts
+          </p>
         </div>
       </div>
     </footer>

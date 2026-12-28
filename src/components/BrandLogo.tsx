@@ -1,41 +1,45 @@
 import React from 'react';
+import { useTheme } from '../context/ThemeContext';
 
 export interface BrandLogoProps {
   variant?: 'lockup' | 'symbol';
   size?: 'sm' | 'md' | 'lg';
-  theme?: 'light' | 'dark';
+  theme?: 'light' | 'dark' | 'auto';
   animated?: boolean;
   className?: string;
 }
 
 const SYMBOL_SIZES = {
-  sm: 'w-7 h-7',
-  md: 'w-8 h-8 sm:w-9 sm:h-9',
-  lg: 'w-10 h-10 sm:w-11 sm:h-11',
+  sm: 'w-6 h-6',
+  md: 'w-7 h-7 sm:w-8 sm:h-8',
+  lg: 'w-9 h-9 sm:w-10 sm:h-10',
 } as const;
 
 const WORDMARK_SIZES = {
-  sm: 'text-[17px] sm:text-[19px]',
-  md: 'text-[18px] sm:text-[22px]',
+  sm: 'text-[16px]',
+  md: 'text-[17px] sm:text-[19px]',
   lg: 'text-2xl sm:text-3xl',
 } as const;
 
 /**
  * ProPrompt Studio — Foundry Mark (Concept D)
- * 256x256 integer Swiss grid with SW-NE diagonal symmetry,
- * paired with Option D's editorial Epilogue + italic Instrument Serif wordmark.
+ * 256x256 integer Swiss grid with SW-NE diagonal symmetry.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'lockup',
   size = 'md',
-  theme = 'light',
+  theme = 'auto',
   animated = false,
   className = '',
 }) => {
-  const isDark = theme === 'dark';
-  const primaryFill = isDark ? '#F7F6F2' : '#141413';
-  const tileFill = isDark ? '#9FA6B5' : '#8E93A0';
-  const inkClass = isDark ? 'text-[#F7F6F2]' : 'text-[#141413]';
+  const { theme: activeTheme } = useTheme();
+  const resolvedTheme = theme === 'auto' ? activeTheme : theme;
+  const isDark = resolvedTheme === 'dark';
+
+  const primaryFill = isDark ? '#F4F4F5' : '#111113';
+  const tileFill = isDark ? '#9A9AA6' : '#848892';
+  const inkClass = isDark ? 'text-[#F4F4F5]' : 'text-[#111113]';
+  const mutedClass = isDark ? 'text-[#9A9AA6]' : 'text-[#646872]';
 
   const symbol = (
     <svg
@@ -43,10 +47,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       viewBox="0 0 256 256"
       fill="none"
       role="img"
-      aria-label="ProPrompt Studio Foundry Mark"
+      aria-label="pro promptstudio Foundry Mark"
       className={`${SYMBOL_SIZES[size]} shrink-0 overflow-visible`}
     >
-      <g className={animated ? 'pps-mark-settle' : undefined}>
+      <g>
         <path
           className={animated ? 'pps-frame-in' : undefined}
           fill={primaryFill}
@@ -71,14 +75,17 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   }
 
   return (
-    <span className={`inline-flex items-center gap-2.5 sm:gap-3 select-none ${className}`}>
+    <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       {symbol}
       <span
-        className={`inline-flex items-baseline gap-[0.22em] font-['Epilogue',sans-serif] font-semibold ${WORDMARK_SIZES[size]} leading-none tracking-[-0.025em] whitespace-nowrap ${inkClass}`}
+        className={`inline-flex items-baseline font-display font-semibold ${WORDMARK_SIZES[size]} leading-none tracking-[-0.03em] whitespace-nowrap`}
       >
-        <span>ProPrompt</span>
-        <span className="font-['Instrument_Serif',Georgia,serif] italic font-normal text-[1.24em] tracking-normal">
-          Studio
+        <span className={mutedClass}>pro</span>
+        <span className={`ml-[0.18em] ${inkClass}`}>prompt</span>
+        <span
+          className={`font-editorial italic font-normal text-[1.22em] tracking-normal ml-[0.04em] ${inkClass}`}
+        >
+          studio
         </span>
       </span>
     </span>

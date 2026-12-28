@@ -470,6 +470,7 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Engagement tracking: Copies & Views
   const [statsTick, setStatsTick] = useState<number>(0);
+  const rpcUnavailableRef = React.useRef<boolean>(false);
 
   const trackPromptCopy = useCallback((id: string) => {
     try {
@@ -489,11 +490,17 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
         })
       );
 
-      // Best effort increment via restricted SECURITY DEFINER RPC (no direct public table UPDATE)
-      if (isSupabaseConfigured) {
-        Promise.resolve(
-          supabase.rpc('increment_prompt_uses', { prompt_id: id })
-        ).catch(() => {});
+      // Best effort increment via restricted SECURITY DEFINER RPC (auto-disabled if RPC returns 404)
+      if (isSupabaseConfigured && !rpcUnavailableRef.current) {
+        Promise.resolve(supabase.rpc('increment_prompt_uses', { prompt_id: id }))
+          .then(({ error }) => {
+            if (error && (error.code === 'PGRST202' || String(error.message || '').includes('404'))) {
+              rpcUnavailableRef.current = true;
+            }
+          })
+          .catch(() => {
+            rpcUnavailableRef.current = true;
+          });
       }
     } catch (e) {
       console.warn('Could not record prompt copy:', e);

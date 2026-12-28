@@ -231,3 +231,59 @@ CREATE POLICY "Service role can delete prompt-media"
     ON storage.objects FOR DELETE
     TO service_role
     USING (bucket_id = 'prompt-media');
+
+-- ==============================================================================
+-- 10. Subscriptions Table (Server-Tracked 30-Day Free Trial + Stripe $9/mo Pro)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.subscriptions (
+    user_id TEXT PRIMARY KEY,
+    email TEXT,
+    plan TEXT NOT NULL DEFAULT 'free',
+    status TEXT NOT NULL DEFAULT 'free' CHECK (status IN ('free', 'trialing', 'active', 'past_due', 'canceled', 'expired')),
+    trial_started_at TIMESTAMP WITH TIME ZONE,
+    trial_ends_at TIMESTAMP WITH TIME ZONE,
+    current_period_end TIMESTAMP WITH TIME ZONE,
+    cancel_at_period_end BOOLEAN NOT NULL DEFAULT false,
+    stripe_customer_id TEXT UNIQUE,
+    stripe_subscription_id TEXT UNIQUE,
+    stripe_price_id TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_subscriptions_stripe_customer ON public.subscriptions(stripe_customer_id);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_stripe_sub ON public.subscriptions(stripe_subscription_id);
+
+ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can view their own subscription" ON public.subscriptions;
+CREATE POLICY "Users can view their own subscription"
+    ON public.subscriptions FOR SELECT
+    USING (
+        auth.jwt() ->> 'sub' = user_id
+        OR auth.role() = 'service_role'
+        OR (auth.role() = 'authenticated' AND (auth.uid())::text = user_id)
+    );
+
+DROP POLICY IF EXISTS "Service role manages subscriptions" ON public.subscriptions;
+CREATE POLICY "Service role manages subscriptions"
+    ON public.subscriptions FOR ALL
+    TO service_role
+    USING (true)
+    WITH CHECK (true);
+
+-- Restricted SECURITY DEFINER RPC for prompt copy tracking
+CREATE OR REPLACE FUNCTION public.increment_prompt_uses(prompt_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    UPDATE public.prompts
+    SET uses = (COALESCE(NULLIF(regexp_replace(uses, '[^0-9]', '', 'g'), ''), '0')::INT + 1)::TEXT
+    WHERE id = prompt_id;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.increment_prompt_uses(UUID) TO anon, authenticated, service_role;

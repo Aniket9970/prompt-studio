@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trash2, Plus, Minus, ArrowRight, Zap, ShieldCheck, LifeBuoy, ChevronRight } from 'lucide-react';
+import { Trash2, ArrowRight, Zap, ShieldCheck, LifeBuoy, ChevronRight } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { usePrompts } from '../context/PromptsContext';
 import { PromptCard } from '../components/PromptCard';
-import { motion, AnimatePresence } from 'motion/react';
-import { Magnetic } from '../components/motion-primitives/magnetic';
+import { PromptMediaThumbnail } from '../components/PromptMediaThumbnail';
+import { getPromptUrl } from '../lib/utils';
 
 export const CartPage: React.FC = () => {
-  const { cart, removeFromCart, subtotal, discount, total, promoCode, applyPromo, promoError } = useCart();
+  const { cart, removeFromCart, subtotal, discount, total, promoCode, applyPromo, promoError } =
+    useCart();
   const { prompts } = usePrompts();
   const [inputPromo, setInputPromo] = useState('');
   const [promoSuccess, setPromoSuccess] = useState(false);
@@ -20,247 +21,188 @@ export const CartPage: React.FC = () => {
     setPromoSuccess(success);
   };
 
-  // Recommended prompts for bottom section
-  const recommendedPrompts = prompts.slice(0, 4);
+  const recommendedPrompts = prompts.slice(0, 3);
 
   return (
-    <main className="min-h-screen pt-6 sm:pt-12 pb-20 sm:pb-32 relative overflow-hidden bg-[#FFFEFB]">
-      <div className="absolute inset-0 dot-grid opacity-30 pointer-events-none" />
-
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-8 relative">
+    <main className="min-h-screen bg-canvas text-ink pt-8 sm:pt-12 pb-24 sm:pb-32">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-bold tracking-tight uppercase text-[#1A1A18]/30 mb-6 sm:mb-8" aria-label="Breadcrumb">
-          <Link to="/" className="hover:text-[#1A1A18] transition-colors">
+        <nav className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-8">
+          <Link to="/" className="hover:text-ink transition-colors">
             Home
           </Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <Link to="/browse" className="hover:text-[#1A1A18] transition-colors">
-            Browse
+          <Link to="/browse" className="hover:text-ink transition-colors">
+            Library
           </Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-[#1A1A18]">Cart</span>
+          <span className="text-ink">Cart</span>
         </nav>
 
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
-          {/* Main Cart Items */}
-          <div className="flex-1">
-            <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tighter mb-6 sm:mb-12">
-              Your Cart <span className="text-[#1A1A18]/20">({cart.length})</span>
+          {/* Items */}
+          <div className="flex-1 min-w-0">
+            <h1 className="font-display font-medium text-3xl sm:text-5xl tracking-[-0.03em] mb-8 text-ink">
+              Your cart{' '}
+              <span className="font-mono text-xl sm:text-2xl text-muted tabular-nums">
+                ({cart.length})
+              </span>
             </h1>
 
             {cart.length === 0 ? (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="bg-white border border-[#E8E9F0] rounded-2xl sm:rounded-[32px] p-8 sm:p-12 text-center card-shadow mb-8 sm:mb-12"
-              >
-                <p className="text-lg sm:text-xl font-bold text-[#1A1A18]/60 mb-6">Your shopping cart is empty.</p>
-                <Magnetic intensity={0.15} range={60}>
-                  <Link
-                    to="/browse"
-                    className="inline-flex h-12 sm:h-14 px-6 sm:px-8 bg-[#1A1A18] text-white rounded-2xl font-bold items-center justify-center gap-2 hover:bg-[#3A3A42] transition-colors shadow-sm text-sm sm:text-base"
-                  >
-                    Browse Prompts <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </Magnetic>
-              </motion.div>
+              <div className="rounded-[28px] bg-elevated border border-hairline p-10 sm:p-14 text-center card-shadow">
+                <p className="font-display text-xl text-ink mb-2">Your cart is empty</p>
+                <p className="text-sm text-muted mb-7">
+                  Save prompts to claim or check out in one step.
+                </p>
+                <Link
+                  to="/browse"
+                  className="inline-flex h-12 px-7 rounded-full bg-ink text-canvas text-sm font-medium items-center gap-2 hover:opacity-90 transition-standard"
+                >
+                  Browse Library <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
             ) : (
-              <div className="space-y-4 sm:space-y-6">
-                <AnimatePresence mode="popLayout">
-                  {cart.map((item) => (
-                    <motion.div
-                      key={item.prompt.id}
-                      layout
-                      initial={{ opacity: 0, y: 15 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, x: -30, transition: { duration: 0.25 } }}
-                      className="group bg-white border border-[#E8E9F0] rounded-2xl sm:rounded-[32px] p-4 sm:p-6 card-shadow flex items-start sm:items-center gap-3.5 sm:gap-6 transition-all hover:border-[#8AAAFF]/40 hover:shadow-lg"
+              <div className="space-y-4">
+                {cart.map((item) => (
+                  <div
+                    key={item.prompt.id}
+                    className="rounded-[24px] bg-elevated border border-hairline p-4 sm:p-5 flex items-center gap-4 sm:gap-6 card-shadow"
+                  >
+                    <Link
+                      to={getPromptUrl(item.prompt)}
+                      className="w-24 sm:w-32 aspect-[16/10] rounded-xl overflow-hidden bg-surface border border-hairline shrink-0"
                     >
-                      <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-xl sm:rounded-2xl overflow-hidden bg-[#EEF0F5] shrink-0">
-                        <img
-                          src={item.prompt.imageUrl}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          alt={item.prompt.title}
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://placehold.co/600x400/1a1a1a/888?text=Image';
-                          }}
-                        />
+                      <PromptMediaThumbnail prompt={item.prompt} mode="thumb" />
+                    </Link>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2 mb-1">
+                        <Link
+                          to={getPromptUrl(item.prompt)}
+                          className="font-display font-medium text-base sm:text-lg text-ink hover:text-signal transition-colors truncate"
+                        >
+                          {item.prompt.title}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.prompt.id)}
+                          aria-label="Remove item"
+                          className="text-muted hover:text-rose-500 p-1 transition-colors shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex justify-between items-start gap-2 mb-1 sm:mb-2">
-                          <Link to={`/prompt/${item.prompt.id}`} className="hover:text-[#8AAAFF] transition-colors">
-                            <h3 className="font-display font-bold text-base sm:text-xl truncate">{item.prompt.title}</h3>
-                          </Link>
-                          <button
-                            onClick={() => removeFromCart(item.prompt.id)}
-                            className="text-[#1A1A18]/30 hover:text-red-500 transition-colors p-1"
-                            title="Remove item"
-                          >
-                            <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
-                          </button>
-                        </div>
-                        <div className="flex items-center gap-2 text-[10px] sm:text-xs font-bold text-[#1A1A18]/40 uppercase tracking-widest mb-3 sm:mb-4">
-                          <span>{item.prompt.typeLabel || item.prompt.model}</span>
-                          <span className="w-1 h-1 rounded-full bg-[#E8E9F0]" />
-                          <span className="truncate">
-                            @{(item.prompt.creatorHandle || item.prompt.creator.handle).replace(/^@+/, '')}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center border border-[#E8E9F0] rounded-xl overflow-hidden bg-[#F7F8FC]">
-                            <button
-                              className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center hover:bg-[#E8E9F0] transition-colors text-[#1A1A18]/50"
-                              onClick={() => removeFromCart(item.prompt.id)}
-                              aria-label="Decrease quantity"
-                            >
-                              <Minus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                            </button>
-                            <span className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center font-bold text-xs sm:text-[14px]">
-                              {item.quantity}
-                            </span>
-                            <button
-                              className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center hover:bg-[#E8E9F0] transition-colors text-[#1A1A18]/50"
-                              disabled
-                              aria-label="Increase quantity"
-                            >
-                              <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                            </button>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-base sm:text-lg font-black text-[#1A1A18]">
-                              {typeof item.prompt.price === 'number' ? `$${item.prompt.price.toFixed(2)}` : 'Free'}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mb-3">
+                        {item.prompt.category} · @{item.prompt.creator.handle.replace(/^@+/, '')}
+                      </p>
+                      <p className="font-mono text-sm font-medium text-ink tabular-nums">
+                        {typeof item.prompt.price === 'number' && item.prompt.price > 0
+                          ? `$${item.prompt.price.toFixed(2)}`
+                          : 'Free'}
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
 
-            {/* Feature Guarantees */}
-            <div className="mt-8 sm:mt-12 pt-8 sm:pt-12 border-t border-[#E8E9F0]">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-                <div className="flex items-center gap-3 sm:gap-4 text-[#1A1A18]">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#F7F8FC] rounded-2xl flex items-center justify-center text-[#8AAAFF] shrink-0">
-                    <Zap className="w-5 h-5 sm:w-6 sm:h-6" />
+            {/* Guarantees */}
+            <div className="mt-10 pt-8 border-t border-hairline grid grid-cols-1 sm:grid-cols-3 gap-6">
+              {[
+                { icon: Zap, title: 'Instant Access', desc: 'Digital delivery right away' },
+                { icon: ShieldCheck, title: 'One-Shot Verified', desc: 'Tested across top AI tools' },
+                { icon: LifeBuoy, title: 'Lifetime Updates', desc: 'Access latest prompt specs' },
+              ].map(({ icon: Icon, title, desc }) => (
+                <div key={title} className="flex items-center gap-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-surface border border-hairline flex items-center justify-center text-signal shrink-0">
+                    <Icon className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-bold text-xs sm:text-[14px]">Instant Access</p>
-                    <p className="text-[10px] sm:text-xs font-bold text-[#1A1A18]/30 uppercase tracking-wider">Download immediately</p>
+                    <p className="text-sm font-medium text-ink">{title}</p>
+                    <p className="text-xs text-muted">{desc}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 sm:gap-4 text-[#1A1A18]">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#F7F8FC] rounded-2xl flex items-center justify-center text-[#8AAAFF] shrink-0">
-                    <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-xs sm:text-[14px]">Verified Quality</p>
-                    <p className="text-[10px] sm:text-xs font-bold text-[#1A1A18]/30 uppercase tracking-wider">Every prompt tested</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 sm:gap-4 text-[#1A1A18]">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#F7F8FC] rounded-2xl flex items-center justify-center text-[#8AAAFF] shrink-0">
-                    <LifeBuoy className="w-5 h-5 sm:w-6 sm:h-6" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-xs sm:text-[14px]">Lifetime Support</p>
-                    <p className="text-[10px] sm:text-xs font-bold text-[#1A1A18]/30 uppercase tracking-wider">Updates included</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Sidebar Order Summary */}
-          <aside className="w-full lg:w-[400px]">
-            <div className="bg-[#F7F8FC] border border-[#E8E9F0] rounded-2xl sm:rounded-[32px] p-5 sm:p-8 sticky top-28 card-shadow">
-              <h2 className="font-display text-xl sm:text-2xl font-bold mb-6 sm:mb-8">Order Summary</h2>
-              
-              <div className="space-y-3 sm:space-y-4 mb-6 sm:mb-8">
-                <div className="flex justify-between items-center text-sm sm:text-[15px] font-bold">
-                  <span className="text-[#1A1A18]/40 uppercase tracking-wider text-xs">Subtotal</span>
-                  <span className="text-[#1A1A18]">${subtotal.toFixed(2)}</span>
-                </div>
-                {discount > 0 && (
-                  <div className="flex justify-between items-center text-sm sm:text-[15px] font-bold text-[#28C840]">
-                    <span className="uppercase tracking-wider text-xs">Discount ({promoCode})</span>
-                    <span>-${discount.toFixed(2)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between items-center text-sm sm:text-[15px] font-bold">
-                  <span className="text-[#1A1A18]/40 uppercase tracking-wider text-xs">Tax (Est.)</span>
-                  <span className="text-[#1A1A18]">$0.00</span>
-                </div>
-                <div className="pt-3 sm:pt-4 border-t border-[#E8E9F0] flex justify-between items-end">
-                  <span className="font-display font-bold text-base sm:text-lg">Total</span>
-                  <span className="font-display font-black text-2xl sm:text-3xl text-[#1A1A18]">${total.toFixed(2)}</span>
-                </div>
-              </div>
-
-              {/* Promo Code Input */}
-              <form onSubmit={handleApplyPromo} className="mb-6 sm:mb-8">
-                <label htmlFor="promo" className="block text-[10px] sm:text-[11px] font-black uppercase tracking-[0.15em] text-[#1A1A18]/30 mb-2 sm:mb-3">
-                  Promo Code
-                </label>
-                <div className="relative flex gap-2">
-                  <input
-                    type="text"
-                    id="promo"
-                    value={inputPromo}
-                    onChange={(e) => setInputPromo(e.target.value)}
-                    placeholder="CODE (e.g. WELCOME10)"
-                    className="flex-1 min-w-0 h-11 sm:h-12 px-3 sm:px-4 bg-white border border-[#E8E9F0] rounded-xl focus:outline-none focus:border-[#8AAAFF] font-bold text-xs sm:text-sm tracking-wider uppercase"
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 sm:px-5 bg-[#1A1A18] text-white font-bold rounded-xl text-xs uppercase tracking-widest hover:bg-[#3A3A42] transition-colors shrink-0"
-                  >
-                    Apply
-                  </button>
-                </div>
-                {promoError && <p className="text-xs text-red-500 font-bold mt-2">{promoError}</p>}
-                {promoSuccess && <p className="text-xs text-[#28C840] font-bold mt-2">Promo code applied successfully!</p>}
-              </form>
-
-              {/* Action Buttons */}
-              <div className="space-y-3">
-                <Magnetic intensity={0.15} range={60}>
-                  <Link
-                    to="/checkout"
-                    className="w-full h-14 sm:h-[64px] bg-[#1A1A18] text-white rounded-2xl font-black text-base sm:text-lg flex items-center justify-center gap-3 hover:bg-[#3A3A42] transition-colors shadow-xl shadow-[#1A1A18]/10 active:scale-95"
-                  >
-                    Checkout Now <ArrowRight className="w-5 h-5" />
-                  </Link>
-                </Magnetic>
-                <Magnetic intensity={0.1} range={50}>
-                  <Link
-                    to="/browse"
-                    className="w-full h-12 sm:h-[64px] bg-white border border-[#E8E9F0] text-[#1A1A18] rounded-2xl font-bold text-sm sm:text-lg flex items-center justify-center hover:bg-[#EEF0F5] transition-colors active:scale-95"
-                  >
-                    Continue Shopping
-                  </Link>
-                </Magnetic>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </div>
-
-      {/* Recommended Section */}
-      {recommendedPrompts.length > 0 && (
-        <section className="py-12 sm:py-24 border-t border-[#E8E9F0] mt-12 sm:mt-24">
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-8">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight mb-8 sm:mb-12">Recommended for You</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8">
-              {recommendedPrompts.map((prompt) => (
-                <PromptCard key={prompt.id} prompt={prompt} />
               ))}
             </div>
           </div>
-        </section>
-      )}
+
+          {/* Summary Sidebar */}
+          <aside className="w-full lg:w-[380px] shrink-0">
+            <div className="rounded-[28px] bg-elevated border border-hairline p-6 sm:p-8 sticky top-28 card-shadow">
+              <h2 className="font-display font-medium text-2xl text-ink mb-6">Summary</h2>
+
+              <form onSubmit={handleApplyPromo} className="flex gap-2 mb-6">
+                <input
+                  type="text"
+                  value={inputPromo}
+                  onChange={(e) => setInputPromo(e.target.value)}
+                  placeholder="Promo code (e.g. STUDIO20)"
+                  className="flex-1 min-w-0 h-10 px-4 rounded-full bg-surface border border-hairline text-xs text-ink placeholder:text-muted/70 focus:outline-none focus:border-signal"
+                />
+                <button
+                  type="submit"
+                  className="h-10 px-4 rounded-full bg-surface border border-hairline text-xs font-medium text-ink hover:bg-hairline/70 transition-colors"
+                >
+                  Apply
+                </button>
+              </form>
+              {promoError && <p className="text-xs text-rose-500 -mt-4 mb-4">{promoError}</p>}
+              {promoSuccess && promoCode && (
+                <p className="text-xs text-emerald-600 dark:text-emerald-400 -mt-4 mb-4">
+                  Code {promoCode} applied!
+                </p>
+              )}
+
+              <div className="space-y-3 text-sm pb-5 border-b border-hairline">
+                <div className="flex justify-between">
+                  <span className="text-muted">Subtotal</span>
+                  <span className="font-mono text-ink tabular-nums">${subtotal.toFixed(2)}</span>
+                </div>
+                {discount > 0 && (
+                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                    <span>Discount</span>
+                    <span className="font-mono tabular-nums">-${discount.toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-muted">Digital Delivery</span>
+                  <span className="font-mono text-ink">Free</span>
+                </div>
+              </div>
+
+              <div className="flex justify-between items-baseline py-5 mb-2">
+                <span className="font-medium text-ink">Total</span>
+                <span className="font-display text-3xl font-medium text-ink tabular-nums">
+                  ${total.toFixed(2)}
+                </span>
+              </div>
+
+              <Link
+                to="/checkout"
+                className="w-full h-12 rounded-full bg-ink text-canvas text-sm font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 transition-standard"
+              >
+                <span>{total === 0 && cart.length > 0 ? 'Claim Free Prompts' : 'Continue to Checkout'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </aside>
+        </div>
+
+        {/* Recommended */}
+        {recommendedPrompts.length > 0 && (
+          <section className="mt-20 pt-14 border-t border-hairline">
+            <h2 className="font-display font-medium text-2xl sm:text-3xl text-ink mb-8">
+              Recommended builds
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {recommendedPrompts.map((p) => (
+                <PromptCard key={p.id} prompt={p} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </main>
   );
 };

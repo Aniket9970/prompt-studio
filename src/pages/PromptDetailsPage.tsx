@@ -1,627 +1,780 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
-  ChevronRight,
-  Sparkles,
-  BadgeCheck,
-  Zap,
-  ShoppingCart,
+  ArrowLeft,
+  Heart,
   Info,
-  Twitter,
-  Linkedin,
   Copy,
   Check,
-  Heart,
+  ChevronDown,
+  Share2,
+  ShoppingBag,
   Lock,
+  Monitor,
+  Tablet,
+  Smartphone,
+  Video,
+  Maximize2,
+  BadgeCheck,
+  ArrowRight,
+  Layers,
+  Globe,
+  Zap,
 } from 'lucide-react';
 import { usePrompts } from '../context/PromptsContext';
 import { PromptCard } from '../components/PromptCard';
+import { PromptMediaThumbnail } from '../components/PromptMediaThumbnail';
 import { useCart } from '../context/CartContext';
 import { useFavorites } from '../context/FavoritesContext';
-import { motion } from 'motion/react';
-import { Tilt } from '../components/motion-primitives/tilt';
-import { BorderTrail } from '../components/motion-primitives/border-trail';
-import { Magnetic } from '../components/motion-primitives/magnetic';
-import { AnimatedBackground } from '../components/motion-primitives/animated-background';
 import { useAuth, useClerk } from '@clerk/react';
 import { getSafeMediaUrl, extractPromptId, getPromptUrl, isSafeUrl } from '../lib/utils';
 import { SEO } from '../components/SEO';
 
+type PreviewDevice = 'video' | 'desktop' | 'tablet' | 'phone';
+type SpecTab = 'prompt' | 'features' | 'use-cases';
+
+const BUILDER_TOOLS = ['Claude', 'Cursor', 'ChatGPT', 'Gemini', 'Bolt', 'Lovable'] as const;
+
 export const PromptDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { prompts, isLoading, getPromptById, trackPromptCopy, trackPromptView, fetchPromptVideo } = usePrompts();
+  const {
+    prompts,
+    isLoading,
+    getPromptById,
+    trackPromptCopy,
+    trackPromptView,
+    fetchPromptVideo,
+  } = usePrompts();
   const { addToCart } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { isSignedIn } = useAuth();
   const { openSignIn } = useClerk();
-  const [activeTab, setActiveTab] = useState<'Description' | 'Use Cases' | 'Examples'>('Description');
-  const [copied, setCopied] = useState(false);
-  const [added, setAdded] = useState(false);
 
-  // Find prompt by ID (with fallback to parsed slug ID or first prompt if direct access without params)
+  const [device, setDevice] = useState<PreviewDevice>('desktop');
+  const [activeTab, setActiveTab] = useState<SpecTab>('prompt');
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [copyMenuOpen, setCopyMenuOpen] = useState(false);
+  const [copiedState, setCopiedState] = useState<string | null>(null);
+  const [remixText, setRemixText] = useState('');
+  const [addedToCart, setAddedToCart] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [isFullscreenFallback, setIsFullscreenFallback] = useState(false);
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  const infoRef = useRef<HTMLDivElement>(null);
+  const copyMenuRef = useRef<HTMLDivElement>(null);
+
   const cleanId = extractPromptId(id);
-  const prompt = cleanId ? getPromptById(cleanId) : (id ? getPromptById(id) : prompts[0]);
-  const relatedPrompts = prompt ? prompts.filter((p) => p.id !== prompt.id).slice(0, 4) : [];
+  const prompt = cleanId ? getPromptById(cleanId) : id ? getPromptById(id) : prompts[0];
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-  }, [id, cleanId]);
+  const relatedPrompts = useMemo(() => {
+    if (!prompt) return [];
+    const others = prompts.filter((p) => p.id !== prompt.id);
+    const sameCat = others.filter(
+      (p) => p.category.toLowerCase() === prompt.category.toLowerCase()
+    );
+    const rest = others.filter(
+      (p) => p.category.toLowerCase() !== prompt.category.toLowerCase()
+    );
+    return [...sameCat, ...rest].slice(0, 6);
+  }, [prompts, prompt]);
 
   useEffect(() => {
     if (prompt?.id) {
       trackPromptView(prompt.id);
-      if (!prompt.previewVideo) {
-        fetchPromptVideo(prompt.id);
-      }
+      if (!prompt.previewVideo) fetchPromptVideo(prompt.id);
     }
   }, [prompt?.id, prompt?.previewVideo, trackPromptView, fetchPromptVideo]);
 
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (infoRef.current && !infoRef.current.contains(e.target as Node)) setInfoOpen(false);
+      if (copyMenuRef.current && !copyMenuRef.current.contains(e.target as Node))
+        setCopyMenuOpen(false);
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreenFallback(false);
+        setInfoOpen(false);
+        setCopyMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, []);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2600);
+  };
+
   if (isLoading && !prompt) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 py-20 text-center bg-[#FFFEFB]">
-        <div className="w-8 h-8 border-2 border-[#1A1A18] border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-xs font-bold text-[#8B8E9A]">Loading prompt details...</p>
+      <div className="min-h-[70vh] flex flex-col items-center justify-center bg-canvas px-6 py-20 text-center">
+        <div className="w-8 h-8 border-2 border-ink border-t-transparent rounded-full animate-spin mb-4" />
+        <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
+          Loading build spec...
+        </p>
       </div>
     );
   }
 
   if (!prompt) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 py-20 text-center bg-[#FFFEFB]">
-        <div className="w-16 h-16 bg-[#F7F8FC] border border-[#E8E9F0] rounded-2xl flex items-center justify-center mx-auto mb-6 text-[#1A1A18]">
-          <Zap className="w-7 h-7 text-[#8AAAFF]" />
-        </div>
-        <h2 className="font-display text-3xl font-extrabold text-[#1A1A18] mb-2">Prompt Not Found</h2>
-        <p className="text-sm text-[#8B8E9A] max-w-md mx-auto mb-8">
+      <div className="min-h-[70vh] flex flex-col items-center justify-center bg-canvas px-6 py-20 text-center">
+        <h2 className="font-display text-3xl font-medium text-ink mb-2">Prompt Not Found</h2>
+        <p className="text-sm text-muted max-w-md mx-auto mb-8">
           This prompt does not exist or has been removed from the studio catalog.
         </p>
         <Link
           to="/browse"
-          className="px-6 py-3.5 bg-[#1A1A18] text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-[#333333] transition-colors shadow-sm"
+          className="h-11 px-6 rounded-full bg-ink text-canvas text-xs font-medium inline-flex items-center"
         >
-          Explore Marketplace
+          Explore Library
         </Link>
       </div>
     );
   }
 
+  const isPaid = typeof prompt.price === 'number' && prompt.price > 0;
+  const priceLabel = isPaid ? `$${(prompt.price as number).toFixed(2)}` : 'Free';
+  const fullPromptText = prompt.promptTemplate || prompt.promptSnippet || prompt.description;
+  const snippetText = prompt.promptSnippet || fullPromptText.slice(0, 600);
+  const favorited = isFavorite(prompt.id);
+  const safeVideo = getSafeMediaUrl(prompt.previewVideo);
+  const safeImage =
+    prompt.imageUrl && isSafeUrl(prompt.imageUrl) ? prompt.imageUrl : undefined;
+  const promptUrl = getPromptUrl(prompt);
+
+  const requireAuthAndCopy = (text: string, label: string, toastMsg?: string) => {
+    if (!isSignedIn) {
+      openSignIn();
+      return;
+    }
+    navigator.clipboard.writeText(text);
+    trackPromptCopy(prompt.id);
+    setCopiedState(label);
+    if (toastMsg) showToast(toastMsg);
+    setTimeout(() => setCopiedState(null), 2000);
+  };
+
+  const handleCopyRemix = (e: React.FormEvent) => {
+    e.preventDefault();
+    const twist = remixText.trim();
+    if (!twist) {
+      requireAuthAndCopy(fullPromptText, 'full', 'Full prompt copied to clipboard');
+      return;
+    }
+    const remixed = `${fullPromptText}\n\n---\n## USER CUSTOMIZATION OVERRIDE\nAdapt the build above with these exact changes while preserving the architecture, animation physics, and polish:\n${twist}\n`;
+    requireAuthAndCopy(
+      remixed,
+      'remix',
+      'Copied Master Prompt with your custom remix instructions!'
+    );
+  };
+
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: prompt.title, url: shareUrl });
+        return;
+      } catch {
+        // fallback to clipboard
+      }
+    }
+    navigator.clipboard.writeText(shareUrl);
+    showToast('Prompt link copied to clipboard');
+  };
+
   const handleAddToCart = () => {
     addToCart(prompt);
-    setAdded(true);
-    setTimeout(() => {
-      navigate('/cart');
-    }, 400);
+    setAddedToCart(true);
+    setCopyMenuOpen(false);
+    showToast('Added to your cart');
+    setTimeout(() => setAddedToCart(false), 1800);
   };
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleFullscreen = () => {
+    setIsFullscreenFallback((prev) => !prev);
   };
 
-  const promptUrl = prompt ? getPromptUrl(prompt) : undefined;
-  const promptSchema = prompt
-    ? {
-        '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'Product',
-            '@id': `https://www.propromptstudio.in${promptUrl}#product`,
-            name: prompt.title,
-            description: prompt.description,
-            category: prompt.category,
-            image: prompt.imageUrl || 'https://www.propromptstudio.in/og-image.png',
-            offers: {
-              '@type': 'Offer',
-              price: typeof prompt.price === 'number' ? prompt.price.toFixed(2) : '0.00',
-              priceCurrency: 'USD',
-              availability: 'https://schema.org/InStock',
-              url: `https://www.propromptstudio.in${promptUrl}`,
-            },
-            aggregateRating: {
-              '@type': 'AggregateRating',
-              ratingValue: prompt.rating || 5.0,
-              reviewCount: Math.max(prompt.reviewsCount || 1, 1),
-              bestRating: '5',
-              worstRating: '1',
-            },
-            brand: {
-              '@type': 'Brand',
-              name: prompt.creator?.name || 'pro promptstudio',
-            },
-          },
-          {
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              {
-                '@type': 'ListItem',
-                position: 1,
-                name: 'Home',
-                item: 'https://www.propromptstudio.in',
-              },
-              {
-                '@type': 'ListItem',
-                position: 2,
-                name: 'Browse',
-                item: 'https://www.propromptstudio.in/browse',
-              },
-              {
-                '@type': 'ListItem',
-                position: 3,
-                name: prompt.category,
-                item: `https://www.propromptstudio.in/browse?category=${encodeURIComponent(prompt.category)}`,
-              },
-              {
-                '@type': 'ListItem',
-                position: 4,
-                name: prompt.title,
-                item: `https://www.propromptstudio.in${promptUrl}`,
-              },
-            ],
-          },
-        ],
-      }
-    : undefined;
+  // Real, context-aware web/3D/AI use cases derived from the prompt's category & format
+  const dynamicUseCases = [
+    {
+      icon: Globe,
+      title: `${prompt.category} Production Launches`,
+      body: `Deploy directly as a flagship ${prompt.typeLabel || 'interactive web experience'} with responsive viewport framing, crisp scroll pacing, and clean semantic structure.`,
+    },
+    {
+      icon: Layers,
+      title: 'Client Pitches & Rapid Prototypes',
+      body: `Paste into Claude, Cursor, Bolt, or Lovable to deliver live interactive directions in minutes instead of static Figma screenshots.`,
+    },
+    {
+      icon: Zap,
+      title: 'Design System & Motion Foundation',
+      body: `Reuse its typography ratios, surface contrast, and GPU-friendly animation timing as the base system for multi-page product sites.`,
+    },
+  ];
+
+  const deviceWrapperClass =
+    device === 'phone'
+      ? 'w-[280px] sm:w-[310px] aspect-[9/16] max-h-[540px] rounded-[28px] border-[6px] border-[#1E1E1C] shadow-2xl'
+      : device === 'tablet'
+      ? 'w-[82%] sm:w-[68%] aspect-[4/3] max-h-[520px] rounded-[20px] border-[4px] border-[#1E1E1C] shadow-xl'
+      : 'w-full h-full rounded-none border-0';
+
+  const promptSchema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Product',
+        '@id': `https://www.propromptstudio.in${promptUrl}#product`,
+        name: prompt.title,
+        description: prompt.description,
+        category: prompt.category,
+        image: safeImage || 'https://www.propromptstudio.in/og-image.png',
+        offers: {
+          '@type': 'Offer',
+          price: isPaid ? (prompt.price as number).toFixed(2) : '0.00',
+          priceCurrency: 'USD',
+          availability: 'https://schema.org/InStock',
+          url: `https://www.propromptstudio.in${promptUrl}`,
+        },
+        brand: {
+          '@type': 'Brand',
+          name: prompt.creator?.name || 'pro promptstudio',
+        },
+      },
+    ],
+  };
 
   return (
-    <div className="bg-[#FAF9F6] pb-28 sm:pb-32">
-      {prompt && (
-        <SEO
-          title={`${prompt.title} — AI Prompt Template`}
-          description={`${prompt.description} Tested and curated for ${prompt.model || 'AI tools'} by @${prompt.creator.handle}.`}
-          canonical={promptUrl}
-          keywords={`${prompt.title}, ${prompt.category} prompt, ${prompt.model} AI prompt, pro promptstudio, AI template`}
-          image={prompt.imageUrl}
-          type="product"
-          schema={promptSchema}
-        />
-      )}
-      {/* Breadcrumb & Preview Header */}
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-8 pt-4 sm:pt-8">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-bold text-[#1A1A18]/40 uppercase tracking-widest mb-6 sm:mb-8 overflow-hidden text-ellipsis whitespace-nowrap">
-          <Link to="/" className="hover:text-[#1A1A18] transition-colors shrink-0">
-            Home
-          </Link>
-          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-          <Link to="/browse" className="hover:text-[#1A1A18] transition-colors shrink-0">
-            Marketplace
-          </Link>
-          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-          <span className="text-[#1A1A18]/70 truncate">{prompt.title}</span>
-        </nav>
+    <main className="bg-canvas text-ink pb-24 sm:pb-32">
+      <SEO
+        title={`${prompt.title} — Master Prompt`}
+        description={`${prompt.description} Engineered for ${prompt.model || 'AI builders'} by @${prompt.creator.handle}.`}
+        canonical={promptUrl}
+        image={safeImage}
+        type="product"
+        schema={promptSchema}
+      />
 
-        {/* Hero Preview Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mb-12 sm:mb-20">
-          {/* Left: 16/9 Preview Image with 3D Tilt & BorderTrail */}
-          <div className="lg:col-span-8">
-            <Tilt
-              rotationFactor={5}
-              className="w-full"
+      {/* Toast Feedback */}
+      {toast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#141413] text-[#F7F6F2] text-xs font-medium shadow-xl border border-white/10 whitespace-nowrap">
+          {toast}
+        </div>
+      )}
+
+      {/* Split Hero Workspace (Reelmark-v2 Inspired: ~60% Preview Stage / ~40% Action Card) */}
+      <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-12 sm:pb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+          {/* LEFT: Interactive Preview Stage */}
+          <div className="lg:col-span-7 flex flex-col">
+            <div
+              ref={stageRef}
+              className={
+                isFullscreenFallback
+                  ? 'fixed inset-4 z-50 rounded-[16px] bg-[#09090B] border border-white/15 overflow-hidden flex items-center justify-center shadow-2xl'
+                  : 'relative flex-1 min-h-[340px] sm:min-h-[460px] lg:min-h-[520px] rounded-[16px] bg-surface border border-hairline overflow-hidden flex items-center justify-center card-shadow'
+              }
             >
-              <div className="relative group rounded-2xl sm:rounded-[32px] overflow-hidden bg-[#EEF0F5] aspect-[16/9] card-shadow border border-[#E8E9F0]">
-                <BorderTrail
-                  size={120}
-                  className="bg-gradient-to-r from-transparent via-[#8AAAFF] to-transparent opacity-60"
-                  transition={{ repeat: Infinity, duration: 8, ease: 'linear' }}
+              {/* Floating Top-Left Back Pill */}
+              <button
+                type="button"
+                onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/browse'))}
+                className="absolute top-4 left-4 z-20 h-9 px-3.5 rounded-full bg-black/55 hover:bg-black/75 border border-white/15 backdrop-blur-md text-white text-xs font-medium inline-flex items-center gap-1.5 transition-standard"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+
+              {/* Floating Top-Right Like Pill */}
+              <button
+                type="button"
+                onClick={() => toggleFavorite(prompt)}
+                className="absolute top-4 right-4 z-20 h-9 px-3.5 rounded-full bg-black/55 hover:bg-black/75 border border-white/15 backdrop-blur-md text-white text-xs font-medium inline-flex items-center gap-1.5 transition-standard tabular-nums"
+              >
+                <Heart
+                  className={`w-3.5 h-3.5 ${
+                    favorited ? 'fill-rose-500 text-rose-500' : 'text-white'
+                  }`}
                 />
-                {getSafeMediaUrl(prompt.previewVideo) ? (
+                <span>{(prompt.likes || 0) + (favorited ? 1 : 0)}</span>
+              </button>
+
+              {/* Viewport-Resizing Preview Frame */}
+              <div
+                className={`relative overflow-hidden bg-[#121211] transition-all duration-300 ease-out flex items-center justify-center ${deviceWrapperClass}`}
+              >
+                {device === 'video' && safeVideo ? (
                   <video
-                    src={getSafeMediaUrl(prompt.previewVideo)}
+                    src={safeVideo}
+                    poster={safeImage}
                     controls
                     autoPlay
-                    muted
                     loop
                     playsInline
-                    className="w-full h-full object-cover"
-                  />
-                ) : prompt.imageUrl && isSafeUrl(prompt.imageUrl) ? (
-                  <img
-                    src={prompt.imageUrl}
-                    alt={prompt.title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="w-full h-full object-cover bg-black"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-[#F7F8FC]">
-                    <span className="font-display text-2xl sm:text-4xl font-bold text-[#CBD0DF]">{prompt.title}</span>
-                  </div>
+                  <PromptMediaThumbnail prompt={prompt} mode="hero" />
                 )}
-                <div className="absolute top-3 sm:top-6 right-3 sm:right-6 px-3 sm:px-4 py-1.5 sm:py-2 bg-white/95 backdrop-blur-md rounded-xl text-[10px] sm:text-[12px] font-black tracking-widest text-[#1A1A18] uppercase shadow-sm z-10">
-                  {prompt.typeLabel || prompt.category}
-                </div>
               </div>
-            </Tilt>
+
+              {/* Floating Bottom Capsule Toolbar (Reelmark-v2 signature) */}
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5 p-1 rounded-full bg-black/65 border border-white/15 backdrop-blur-md text-white shadow-lg max-w-[92%] overflow-x-auto no-scrollbar">
+                {(
+                  [
+                    { id: 'video', label: 'Video', icon: Video },
+                    { id: 'desktop', label: 'Desktop', icon: Monitor },
+                    { id: 'tablet', label: 'Tablet', icon: Tablet },
+                    { id: 'phone', label: 'Phone', icon: Smartphone },
+                  ] as const
+                ).map(({ id: modeId, label, icon: Icon }) => {
+                  const active = device === modeId;
+                  return (
+                    <button
+                      key={modeId}
+                      type="button"
+                      onClick={() => setDevice(modeId)}
+                      className={`h-8 px-3 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 transition-standard whitespace-nowrap ${
+                        active
+                          ? 'bg-white text-[#141413]'
+                          : 'text-white/75 hover:text-white'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">{label}</span>
+                    </button>
+                  );
+                })}
+                <span className="w-px h-4 bg-white/20 mx-1" />
+                <button
+                  type="button"
+                  onClick={handleFullscreen}
+                  aria-label="Toggle fullscreen preview"
+                  className="h-8 w-8 rounded-full inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
           </div>
 
-          {/* Right: Quick Stats & Info */}
-          <div className="lg:col-span-4 flex flex-col justify-center">
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5 }}
-              className="mb-6"
-            >
-              <div className="flex items-center gap-2 mb-3 sm:mb-4 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#8AAAFF]/10 text-[#8AAAFF] border border-[#8AAAFF]/20">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Official Studio Release
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-100">
-                  <Check className="w-3 h-3" />
-                  Verified Prompt
-                </span>
+          {/* RIGHT: Elevated Action & Metadata Card */}
+          <div className="lg:col-span-5">
+            <div className="h-full rounded-[16px] bg-elevated border border-hairline p-6 sm:p-7 flex flex-col card-shadow">
+              {/* Top Row: Badges + Info Popover */}
+              <div className="flex items-start justify-between gap-4 mb-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 rounded-full bg-surface border border-hairline text-ink">
+                    {prompt.category}
+                  </span>
+                  <span
+                    className={`font-mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 rounded-full tabular-nums ${
+                      isPaid
+                        ? 'bg-signal/10 text-signal'
+                        : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                    }`}
+                  >
+                    {priceLabel}
+                  </span>
+                </div>
+
+                {/* (i) Design Info Popover */}
+                <div className="relative" ref={infoRef}>
+                  <button
+                    type="button"
+                    onClick={() => setInfoOpen((v) => !v)}
+                    aria-label="Design metadata"
+                    className={`w-8 h-8 rounded-full border flex items-center justify-center transition-standard ${
+                      infoOpen
+                        ? 'bg-ink text-canvas border-ink'
+                        : 'bg-canvas border-hairline text-muted hover:text-ink'
+                    }`}
+                  >
+                    <Info className="w-4 h-4" />
+                  </button>
+
+                  {infoOpen && (
+                    <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-elevated border border-hairline shadow-card-hover p-4 z-30 text-xs space-y-2.5">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted pb-2 border-b border-hairline">
+                        Build Metadata
+                      </p>
+                      <div className="flex justify-between">
+                        <span className="text-muted">Type</span>
+                        <span className="font-medium text-ink">{prompt.typeLabel || 'Interactive App'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted">Category</span>
+                        <span className="font-medium text-ink">{prompt.category}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted">Engine</span>
+                        <span className="font-medium text-ink">{prompt.model || 'AI APP'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted">License</span>
+                        <span className="font-medium text-ink">{isPaid ? 'Commercial' : 'Free / Personal'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted">Format</span>
+                        <span className="font-medium text-ink">Master Prompt Spec</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
-              <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tighter mb-3 sm:mb-4 text-[#1A1A18]">
+
+              {/* Title & Description */}
+              <h1 className="font-display font-medium text-3xl sm:text-4xl tracking-[-0.03em] leading-[1.04] text-ink mb-3">
                 {prompt.title}
               </h1>
-              <div className="text-2xl sm:text-3xl font-black text-[#1A1A18] mb-6 sm:mb-8">
-                {typeof prompt.price === 'number' ? `$${prompt.price.toFixed(2)}` : prompt.price}
-              </div>
-            </motion.div>
+              <p className="text-sm sm:text-[15px] text-muted leading-relaxed mb-6">
+                {prompt.description}
+              </p>
 
-            {/* Creator Profile Card */}
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.15 }}
-              className="flex items-center justify-between p-4 sm:p-6 bg-[#F7F8FC] border border-[#E8E9F0] rounded-2xl sm:rounded-[24px]"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#E8E9F0] border border-[#1A1A18]/5 overflow-hidden">
+              {/* Explicit Creator Attribution Row */}
+              <div className="flex items-center justify-between p-3 rounded-2xl bg-surface/60 border border-hairline mb-6">
+                <div className="flex items-center gap-3 min-w-0">
                   <img
-                    src={prompt.creator.avatarUrl || 'https://api.dicebear.com/7.x/avataaars/svg?seed=creator'}
+                    src={
+                      prompt.creator.avatarUrl ||
+                      'https://api.dicebear.com/7.x/identicon/svg?seed=promptstudio&backgroundColor=1a1a18'
+                    }
                     alt={prompt.creator.name}
-                    className="w-full h-full object-cover"
+                    className="w-9 h-9 rounded-full object-cover border border-hairline shrink-0"
                   />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-sm sm:text-[16px] text-[#1A1A18]">@{prompt.creator.handle.replace(/^@+/, '')}</span>
-                    <BadgeCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#8AAAFF]" />
-                  </div>
-                  <p className="text-[10px] sm:text-xs font-bold text-[#1A1A18]/30 uppercase tracking-widest">
-                    {prompt.creator.followers || 'Official Studio'}
-                  </p>
-                </div>
-              </div>
-              <Magnetic intensity={0.15} range={50}>
-                <button className="px-4 sm:px-6 py-2 bg-white border border-[#E8E9F0] text-xs font-bold rounded-xl hover:bg-[#F7F8FC] transition-colors uppercase tracking-widest text-[#1A1A18] shadow-sm">
-                  Follow
-                </button>
-              </Magnetic>
-            </motion.div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Tabs & Sticky Purchase Sidebar */}
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mb-20 sm:mb-32">
-        {/* Left: Tab Content */}
-        <div className="lg:col-span-8">
-          <div className="border-b border-[#E8E9F0] pb-2 flex gap-2 mb-8 sm:mb-10 overflow-x-auto no-scrollbar">
-            <AnimatedBackground
-              defaultValue="Description"
-              className="bg-[#1A1A18] rounded-xl"
-              transition={{
-                type: 'spring',
-                bounce: 0.2,
-                duration: 0.35,
-              }}
-              onValueChange={(val) => {
-                if (val) setActiveTab(val as 'Description' | 'Use Cases' | 'Examples');
-              }}
-            >
-              {(['Description', 'Use Cases', 'Examples'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  data-id={tab}
-                  type="button"
-                  className={`px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-[14px] font-bold uppercase tracking-widest rounded-xl transition-colors z-10 whitespace-nowrap ${
-                    activeTab === tab
-                      ? 'text-white'
-                      : 'text-[#1A1A18]/50 hover:text-[#1A1A18]'
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
-            </AnimatedBackground>
-          </div>
-
-          {activeTab === 'Description' && (
-            <div>
-              <div className="text-[#1A1A18]/70 text-base sm:text-lg leading-relaxed mb-8 sm:mb-12">
-                <p className="mb-4 sm:mb-6">{prompt.description}</p>
-                {prompt.keyFeatures && prompt.keyFeatures.length > 0 && (
-                  <>
-                    <h3 className="font-display text-xl sm:text-2xl font-bold text-[#1A1A18] mb-4 sm:mb-6 tracking-tight">
-                      Key Features
-                    </h3>
-                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 list-none p-0 mb-8 sm:mb-12">
-                      {prompt.keyFeatures.map((feat, idx) => (
-                        <li key={idx} className="flex items-start gap-3">
-                          <div className="mt-1 w-6 h-6 flex-shrink-0 bg-[#8AAAFF]/10 text-[#8AAAFF] rounded-lg flex items-center justify-center">
-                            <Zap className="w-3.5 h-3.5" />
-                          </div>
-                          <div>
-                            <span className="block font-bold text-sm sm:text-base text-[#1A1A18]">{feat.title}</span>
-                            <span className="text-xs sm:text-sm text-[#1A1A18]/50">{feat.subtitle}</span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'Use Cases' && (
-            <div className="space-y-4 sm:space-y-6 text-[#1A1A18]/80 text-base sm:text-lg leading-relaxed">
-              <div className="p-5 sm:p-6 bg-[#F7F8FC] rounded-2xl border border-[#E8E9F0]">
-                <h4 className="font-bold text-lg sm:text-xl mb-2 text-[#1A1A18]">Character Design & Concept Art</h4>
-                <p className="text-sm sm:text-base">Ideal for video game hero models, anime cover art, and graphic novel prototyping.</p>
-              </div>
-              <div className="p-5 sm:p-6 bg-[#F7F8FC] rounded-2xl border border-[#E8E9F0]">
-                <h4 className="font-bold text-lg sm:text-xl mb-2 text-[#1A1A18]">Album & Poster Artwork</h4>
-                <p className="text-sm sm:text-base">Generates high-contrast neon compositions ready for editorial vinyl covers and promotional posters.</p>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'Examples' && (
-            <div className="space-y-6">
-              {isSignedIn ? (
-                <div className="relative">
-                  <div className="p-5 sm:p-6 bg-[#1A1A18] text-white rounded-2xl font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto border border-[#2E2E34] selection:bg-[#8AAAFF]/30">
-                    <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/10 text-[11px] text-white/50">
-                      <span>SYSTEM PROMPT & INSTRUCTION TEMPLATE</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const text = prompt.promptTemplate || prompt.promptSnippet || prompt.description;
-                          navigator.clipboard.writeText(text);
-                          trackPromptCopy(prompt.id);
-                          setCopied(true);
-                          setTimeout(() => setCopied(false), 2000);
-                        }}
-                        className="text-white hover:text-[#8AAAFF] flex items-center gap-1.5 transition-colors cursor-pointer font-sans text-xs font-bold"
-                      >
-                        {copied ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-400" />
-                            <span className="text-emerald-400">Copied!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>Copy Full Prompt</span>
-                          </>
-                        )}
-                      </button>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm font-medium text-ink truncate">
+                        {prompt.creator.name}
+                      </span>
+                      <BadgeCheck className="w-4 h-4 text-signal shrink-0" />
                     </div>
-                    <pre className="whitespace-pre-wrap font-mono text-xs sm:text-sm leading-relaxed">
-                      {prompt.promptTemplate || prompt.description}
-                    </pre>
-                  </div>
-                </div>
-              ) : (
-                <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-[#E8E9F0] bg-[#1A1A18] shadow-sm">
-                  {/* Blurred mock preview */}
-                  <div className="p-6 sm:p-8 text-white/30 font-mono text-xs sm:text-sm leading-relaxed blur-md select-none pointer-events-none filter">
-                    <p className="mb-2">// SYSTEM PROMPT & INSTRUCTION TEMPLATE (LOCKED)</p>
-                    <p className="mb-2">You are an expert full-stack AI engineer and system architect. Generate production-ready layouts with responsive architecture, optimized component hierarchies, and interactive states...</p>
-                    <p className="mb-2">Ensure high-fidelity fidelity, type safety, modular structures, and fast zero-latency rendering across all devices...</p>
-                    <p className="mb-2">Include strict validation, resilient recovery mechanisms, and sleek aesthetic design guidelines...</p>
-                    <p>Parameters: --style raw --v 6.1 --temperature 0.7 --seed 98214</p>
-                  </div>
-
-                  {/* Lock Overlay Modal */}
-                  <div className="absolute inset-0 bg-[#1A1A18]/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-10">
-                    <div className="w-12 h-12 rounded-2xl bg-[#8AAAFF]/10 border border-[#8AAAFF]/30 flex items-center justify-center text-[#8AAAFF] mb-3 shadow-lg">
-                      <Lock className="w-6 h-6" />
-                    </div>
-                    <h4 className="font-display text-lg sm:text-xl font-extrabold text-white mb-1.5">
-                      Prompt Template Locked
-                    </h4>
-                    <p className="text-xs sm:text-sm text-white/70 max-w-md mb-5 leading-relaxed">
-                      Sign in or create a free account to unlock, view, and copy this full prompt template.
+                    <p className="font-mono text-[10px] text-muted truncate">
+                      @{prompt.creator.handle.replace(/^@+/, '')} · {prompt.creator.followers || 'Official Studio'}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => openSignIn()}
-                      className="px-6 py-3 bg-[#8AAAFF] hover:bg-[#A3BFFF] text-[#1A1A18] rounded-xl font-bold text-xs uppercase tracking-wider transition-all shadow-md active:scale-95 cursor-pointer flex items-center gap-2"
-                    >
-                      <Lock className="w-3.5 h-3.5" />
-                      <span>Sign In to Unlock Prompt</span>
-                    </button>
                   </div>
                 </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Right: Purchase Sidebar (Desktop & tablet) */}
-        <div className="lg:col-span-4">
-          <div className="sticky top-28">
-            <div className="bg-white border border-[#E8E9F0] rounded-2xl sm:rounded-[32px] p-6 sm:p-8 card-shadow">
-              <div className="text-3xl sm:text-4xl font-black text-[#1A1A18] mb-6 sm:mb-8">
-                {typeof prompt.price === 'number' ? `$${prompt.price.toFixed(2)}` : prompt.price}
               </div>
 
-              {/* Action Buttons */}
-              <div className="space-y-3 sm:space-y-4 mb-8 sm:mb-10">
-                <Magnetic intensity={0.15} range={60}>
+              {/* Primary Split CTA Row (Copy Full Prompt ⌄ + Share) */}
+              <div className="flex items-center gap-2.5 mb-5">
+                <div className="relative flex-1 flex" ref={copyMenuRef}>
                   <button
-                    onClick={() => {
-                      if (!isSignedIn) {
-                        openSignIn();
-                        return;
-                      }
-                      const text = prompt.promptTemplate || prompt.promptSnippet || prompt.description;
-                      navigator.clipboard.writeText(text);
-                      setCopied(true);
-                      setTimeout(() => setCopied(false), 2000);
-                    }}
-                    className="w-full h-14 sm:h-[64px] bg-[#1A1A18] text-white rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center gap-3 hover:bg-[#3A3A42] transition-colors shadow-sm active:scale-95"
+                    type="button"
+                    onClick={() =>
+                      requireAuthAndCopy(
+                        fullPromptText,
+                        'full',
+                        'Full Master Prompt copied to clipboard'
+                      )
+                    }
+                    className={`flex-1 h-12 px-5 rounded-l-full text-sm font-medium inline-flex items-center justify-center gap-2 transition-standard ${
+                      copiedState === 'full'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-ink text-canvas hover:opacity-90'
+                    }`}
                   >
-                    {copied ? (
+                    {copiedState === 'full' ? (
                       <>
-                        <Check className="w-5 h-5 text-emerald-400" />
-                        <span>Prompt Copied!</span>
+                        <Check className="w-4 h-4" />
+                        <span>Prompt Copied</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-5 h-5 text-[#8AAAFF]" />
-                        <span>Copy Prompt (Free)</span>
+                        <Copy className="w-4 h-4" />
+                        <span>{isSignedIn ? 'Copy Full Prompt' : 'Sign In to Copy'}</span>
                       </>
                     )}
                   </button>
-                </Magnetic>
-                <Magnetic intensity={0.1} range={50}>
+
                   <button
-                    onClick={handleAddToCart}
-                    className="w-full h-14 sm:h-[64px] bg-white border border-[#E8E9F0] text-[#1A1A18] rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center gap-3 hover:bg-[#F7F8FC] transition-colors active:scale-95"
+                    type="button"
+                    onClick={() => setCopyMenuOpen((v) => !v)}
+                    aria-label="More prompt actions"
+                    className="h-12 w-11 rounded-r-full bg-ink text-canvas border-l border-canvas/15 flex items-center justify-center hover:opacity-90 transition-standard"
                   >
-                    <ShoppingCart className="w-5 h-5" />
-                    <span>{added ? 'Added to Cart!' : 'Add to Collection'}</span>
+                    <ChevronDown className="w-4 h-4" />
                   </button>
-                </Magnetic>
+
+                  {copyMenuOpen && (
+                    <div className="absolute right-0 top-14 w-56 rounded-2xl bg-elevated border border-hairline shadow-card-hover p-1.5 z-30 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCopyMenuOpen(false);
+                          requireAuthAndCopy(snippetText, 'snippet', 'Prompt snippet copied');
+                        }}
+                        className="w-full px-3 py-2.5 rounded-xl text-left font-medium text-ink hover:bg-surface flex items-center gap-2"
+                      >
+                        <Copy className="w-3.5 h-3.5 text-muted" />
+                        <span>Copy Short Snippet</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleAddToCart}
+                        className="w-full px-3 py-2.5 rounded-xl text-left font-medium text-ink hover:bg-surface flex items-center gap-2"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5 text-muted" />
+                        <span>{addedToCart ? 'Added to Cart!' : 'Save to Cart / Checkout'}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => toggleFavorite(prompt)}
-                  className={`w-full h-12 sm:h-[52px] rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 border transition-all active:scale-95 ${
-                    isFavorite(prompt.id)
-                      ? 'bg-rose-50 border-rose-200 text-rose-600 shadow-sm'
-                      : 'bg-white border-[#E8E9F0] text-[#1A1A18] hover:bg-[#F7F8FC]'
-                  }`}
+                  onClick={handleShare}
+                  aria-label="Share prompt"
+                  className="w-12 h-12 rounded-full border border-hairline bg-canvas text-ink hover:bg-surface flex items-center justify-center shrink-0 transition-standard"
                 >
-                  <Heart className={`w-4 h-4 ${isFavorite(prompt.id) ? 'fill-rose-500 text-rose-500' : ''}`} />
-                  <span>{isFavorite(prompt.id) ? 'Favourited' : 'Add to Favourites'}</span>
+                  <Share2 className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Stats Table */}
-              <div className="space-y-3 sm:space-y-4 pt-6 sm:pt-8 border-t border-[#E8E9F0]">
-                <div className="flex justify-between items-center text-xs sm:text-[13px] font-bold">
-                  <span className="text-[#1A1A18]/40 uppercase tracking-widest">Format</span>
-                  <span className="text-[#1A1A18]">{prompt.typeLabel || 'Web App'}</span>
-                </div>
-                <div className="flex justify-between items-center text-xs sm:text-[13px] font-bold">
-                  <span className="text-[#1A1A18]/40 uppercase tracking-widest">Category</span>
-                  <span className="text-[#1A1A18]">{prompt.category}</span>
-                </div>
-                <div className="flex justify-between items-center text-xs sm:text-[13px] font-bold">
-                  <span className="text-[#1A1A18]/40 uppercase tracking-widest">Status</span>
-                  <span className="text-emerald-600 font-bold flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" /> Official Studio Release
-                  </span>
-                </div>
-                <div className="flex justify-between items-center text-xs sm:text-[13px] font-bold">
-                  <span className="text-[#1A1A18]/40 uppercase tracking-widest">License</span>
-                  <span className="flex items-center gap-1 text-[#1A1A18]">
-                    Commercial Ready <Info className="w-3.5 h-3.5 text-[#8AAAFF]" />
-                  </span>
+              {/* AI Builder Quick Handoff Pills */}
+              <div className="mb-6">
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mb-2.5">
+                  One-Click Handoff
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {BUILDER_TOOLS.map((tool) => (
+                    <button
+                      key={tool}
+                      type="button"
+                      onClick={() =>
+                        requireAuthAndCopy(
+                          fullPromptText,
+                          tool,
+                          `Copied for ${tool} — paste straight into a new chat!`
+                        )
+                      }
+                      className={`h-9 rounded-full border text-xs font-medium transition-standard ${
+                        copiedState === tool
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-canvas border-hairline text-ink hover:bg-surface hover:border-ink/25'
+                      }`}
+                    >
+                      {copiedState === tool ? 'Copied ✓' : tool}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* Share Bar */}
-              <div className="mt-8 sm:mt-10 pt-6 sm:pt-8 border-t border-[#E8E9F0] flex items-center justify-between text-[#1A1A18]/40">
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest">Share Prompt</span>
-                <div className="flex gap-4">
-                  <a href="#twitter" aria-label="Twitter" className="hover:text-[#1A1A18] transition-colors">
-                    <Twitter className="w-4 h-4" />
-                  </a>
-                  <a href="#linkedin" aria-label="LinkedIn" className="hover:text-[#1A1A18] transition-colors">
-                    <Linkedin className="w-4 h-4" />
-                  </a>
-                  <button onClick={handleCopyLink} aria-label="Copy Link" className="hover:text-[#1A1A18] transition-colors">
-                    {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+              {/* Inline Prompt Remix Bar (Reelmark-v2 "Edit visuals" pattern) */}
+              <form
+                onSubmit={handleCopyRemix}
+                className="mt-auto pt-5 border-t border-hairline"
+              >
+                <label className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted block mb-2">
+                  Quick Remix Before Copy
+                </label>
+                <div className="flex items-center p-1.5 rounded-xl bg-surface border border-hairline focus-within:border-signal transition-colors">
+                  <input
+                    type="text"
+                    value={remixText}
+                    onChange={(e) => setRemixText(e.target.value)}
+                    placeholder="e.g. Swap palette to emerald, FinTech brand..."
+                    className="flex-1 min-w-0 bg-transparent px-3 text-xs text-ink placeholder:text-muted/70 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="h-8 px-3.5 rounded-lg bg-ink text-canvas text-xs font-medium inline-flex items-center gap-1 shrink-0 hover:opacity-90 transition-standard"
+                  >
+                    <span>{copiedState === 'remix' ? 'Copied' : 'Remix'}</span>
+                    <ArrowRight className="w-3 h-3" />
                   </button>
                 </div>
-              </div>
+              </form>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Sticky Bottom Action Bar for Mobile Devices */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFEFB]/95 backdrop-blur-md border-t border-[#E8E9F0] p-3 px-4 flex items-center justify-between gap-3 shadow-2xl">
-        <div className="flex flex-col">
-          <span className="text-[10px] uppercase font-bold text-[#1A1A18]/40 tracking-wider">Price</span>
-          <span className="font-display font-extrabold text-lg text-[#1A1A18]">
-            {typeof prompt.price === 'number' ? `$${prompt.price.toFixed(2)}` : prompt.price}
-          </span>
+      {/* Below-the-Fold Spec Tabs */}
+      <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
+        <div className="flex items-center gap-1 p-1 rounded-full bg-surface border border-hairline w-fit mb-8 overflow-x-auto max-w-full">
+          {(
+            [
+              { id: 'prompt', label: 'Master Prompt' },
+              { id: 'features', label: 'Architecture & Features' },
+              { id: 'use-cases', label: 'Use Cases' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 sm:px-5 py-2 rounded-full text-xs font-medium transition-standard whitespace-nowrap ${
+                activeTab === tab.id
+                  ? 'bg-elevated text-ink shadow-sm'
+                  : 'text-muted hover:text-ink'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
-        <div className="flex items-center gap-2 flex-1 justify-end">
-          <button
-            onClick={() => toggleFavorite(prompt)}
-            className="p-3 rounded-xl border border-[#E8E9F0] bg-white text-[#1A1A18] hover:bg-[#F7F8FC] active:scale-95 transition-all"
-            aria-label="Favorite prompt"
-          >
-            <Heart className={`w-4 h-4 ${isFavorite(prompt.id) ? 'fill-rose-500 text-rose-500' : ''}`} />
-          </button>
-          <button
-            onClick={() => {
-              if (!isSignedIn) {
-                openSignIn();
-                return;
-              }
-              const text = prompt.promptTemplate || prompt.promptSnippet || prompt.description;
-              navigator.clipboard.writeText(text);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2000);
-            }}
-            className="flex-1 max-w-[140px] h-11 bg-[#1A1A18] text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm"
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Copied!</span>
-              </>
+
+        {activeTab === 'prompt' && (
+          <div>
+            {isSignedIn ? (
+              <div className="rounded-[16px] bg-[#0D0D10] text-[#E4E4E7] border border-hairline overflow-hidden [color-scheme:dark]">
+                <div className="px-5 py-3.5 border-b border-[#2A2A27] flex items-center justify-between gap-3">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#9FA6B5] tabular-nums">
+                    MASTER_PROMPT.md · {fullPromptText.length.toLocaleString()} chars
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requireAuthAndCopy(fullPromptText, 'tab', 'Full prompt copied!')
+                    }
+                    className="h-8 px-4 rounded-full bg-[#F7F6F2] text-[#141413] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-white transition-colors"
+                  >
+                    {copiedState === 'tab' ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy All</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <pre className="p-6 whitespace-pre-wrap font-mono text-xs sm:text-[13px] leading-[1.68] text-[#D8DAE2] overflow-x-auto max-h-[600px]">
+                  {fullPromptText}
+                </pre>
+              </div>
             ) : (
-              <>
-                <Copy className="w-3.5 h-3.5 text-[#8AAAFF]" />
-                <span>Copy</span>
-              </>
-            )}
-          </button>
-          <button
-            onClick={handleAddToCart}
-            className="flex-1 max-w-[140px] h-11 bg-[#8AAAFF] text-[#1A1A18] rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm"
-          >
-            <ShoppingCart className="w-3.5 h-3.5" />
-            <span>{added ? 'Added!' : 'Add to Cart'}</span>
-          </button>
-        </div>
-      </div>
+              <div className="relative rounded-[16px] overflow-hidden border border-hairline bg-[#0D0D10]">
+                <div className="p-8 text-white/25 font-mono text-xs sm:text-sm leading-relaxed blur-md select-none pointer-events-none">
+                  <p className="mb-3"># MASTER GENERATION PROMPT — {prompt.title.toUpperCase()}</p>
+                  <p className="mb-3">## 01 / Design Tokens, Palette &amp; Typography Hierarchy</p>
+                  <p className="mb-3">Define exact CSS variables, tracking, fluid clamp() scales, and light/dark surface systems...</p>
+                  <p className="mb-3">## 02 / Verbatim GLSL Shaders &amp; 120fps Physics Engine</p>
+                  <p>Run a single unified requestAnimationFrame loop with dt clamping and reduced-motion guards...</p>
+                </div>
 
-      {/* Related Prompts Section */}
+                <div className="absolute inset-0 bg-[#121211]/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-10">
+                  <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-[#8AAAFF] mb-4">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-display text-2xl font-medium text-white mb-2">
+                    Unlock the full Master Prompt
+                  </h3>
+                  <p className="text-sm text-[#9FA6B5] max-w-md mb-6">
+                    Sign in with a free account to view and copy the complete single-file specification for {prompt.title}.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => openSignIn()}
+                    className="h-11 px-6 rounded-full bg-[#F7F6F2] text-[#141413] text-xs font-medium inline-flex items-center gap-2 hover:bg-white transition-standard"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Sign In to Unlock</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'features' && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {(prompt.keyFeatures && prompt.keyFeatures.length > 0
+              ? prompt.keyFeatures
+              : [
+                  {
+                    title: 'Single-File Architecture',
+                    subtitle: 'Exact tokens, layout, and JS engine bundled cleanly for one-shot AI generation.',
+                    icon: 'Layers',
+                  },
+                  {
+                    title: 'Motion-Engineered',
+                    subtitle: 'Smooth, GPU-composited transitions tuned for 60–120fps responsiveness.',
+                    icon: 'Zap',
+                  },
+                  {
+                    title: 'Ready to Ship',
+                    subtitle: 'Responsive desktop, tablet, and mobile framing verified before release.',
+                    icon: 'Check',
+                  },
+                ]
+            ).map((feat, idx) => (
+              <div
+                key={idx}
+                className="rounded-[24px] bg-elevated border border-hairline p-6 card-shadow"
+              >
+                <span className="font-mono text-[10px] text-signal tracking-[0.14em] block mb-4">
+                  0{idx + 1}
+                </span>
+                <h4 className="font-display font-medium text-lg text-ink mb-2">
+                  {feat.title}
+                </h4>
+                <p className="text-sm text-muted leading-relaxed">{feat.subtitle}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {activeTab === 'use-cases' && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {dynamicUseCases.map(({ icon: Icon, title, body }) => (
+              <div
+                key={title}
+                className="rounded-[24px] bg-elevated border border-hairline p-6 card-shadow"
+              >
+                <div className="w-10 h-10 rounded-xl bg-surface border border-hairline flex items-center justify-center text-signal mb-4">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <h4 className="font-display font-medium text-lg text-ink mb-2">{title}</h4>
+                <p className="text-sm text-muted leading-relaxed">{body}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Related Studio Builds (3-Column Grid) */}
       {relatedPrompts.length > 0 && (
-        <section className="max-w-[1240px] mx-auto px-4 sm:px-8 pt-12 sm:pt-16 border-t border-[#E8E9F0]">
-          <div className="flex items-center justify-between mb-8 sm:mb-12">
-            <h2 className="font-display text-xl sm:text-3xl font-bold tracking-tight text-[#1A1A18]">
-              More from This Creator
-            </h2>
+        <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-14 border-t border-hairline">
+          <div className="flex items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted mb-2">
+                Continue Exploring
+              </p>
+              <h2 className="font-display font-medium text-2xl sm:text-4xl tracking-[-0.035em] text-ink">
+                More studio builds.
+              </h2>
+            </div>
             <Link
               to="/browse"
-              className="text-xs sm:text-[14px] font-bold text-[#8AAAFF] hover:text-[#1A1A18] transition-colors uppercase tracking-widest"
+              className="text-sm font-medium text-ink hover:text-signal transition-colors"
             >
-              View all
+              View all →
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8">
-            {relatedPrompts.map((related) => (
-              <PromptCard key={related.id} prompt={related} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+            {relatedPrompts.map((rel) => (
+              <PromptCard key={rel.id} prompt={rel} />
             ))}
           </div>
         </section>
       )}
-    </div>
+    </main>
   );
 };

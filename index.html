@@ -15,7 +15,24 @@
     <meta name="author" content="pro promptstudio" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="canonical" href="https://www.propromptstudio.in/" />
-    <meta name="theme-color" content="#FAF9F6" />
+    <meta name="theme-color" content="#09090B" id="meta-theme-color" />
+    <script>
+      (function() {
+        try {
+          var t = localStorage.getItem('pps_theme_v2');
+          var isLight = t === 'light';
+          if (!isLight) {
+            document.documentElement.classList.add('dark');
+            var m = document.getElementById('meta-theme-color');
+            if (m) m.setAttribute('content', '#09090B');
+          } else {
+            var m2 = document.getElementById('meta-theme-color');
+            if (m2) m2.setAttribute('content', '#FAF9F6');
+          }
+          document.documentElement.classList.add('js');
+        } catch (e) {}
+      })();
+    </script>
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
 
@@ -29,10 +46,8 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
 
-    <!-- Twitter -->
+    <!-- Social Share Meta -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@propromptstudio" />
-    <meta name="twitter:creator" content="@propromptstudio" />
     <meta name="twitter:title" content="ProPrompt Studio — Curated Marketplace for High-Performance AI Prompts" />
     <meta name="twitter:description" content="Curated 3D WebGL, interactive apps &amp; editorial web architecture — engineered for serious builders." />
     <meta name="twitter:image" content="https://www.propromptstudio.in/og-image.png" />
@@ -49,8 +64,14 @@
             "url": "https://www.propromptstudio.in",
             "logo": "https://www.propromptstudio.in/logo.png",
             "sameAs": [
-              "https://twitter.com/propromptstudio"
-            ]
+              "https://www.instagram.com/propromptstudio",
+              "https://www.threads.net/@propromptstudio"
+            ],
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "email": "contact@propromptstudio.in",
+              "contactType": "customer support"
+            }
           },
           {
             "@type": "WebSite",
@@ -71,14 +92,12 @@
       }
     </script>
 
-    <!-- Brand Typography: Fontshare (Clash Display + Satoshi) & Google Fonts (Epilogue + Instrument Serif + JetBrains Mono) -->
-    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <!-- Typography: Inter Tight (Display) + Inter (UI/Body) + JetBrains Mono (Specs) + Instrument Serif (Restrained Editorial Accent) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=satoshi@400,500,700&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   </head>
-  <body class="bg-[#FAF9F6] text-[#141413] antialiased selection:bg-[#3B6CFF]/20">
+  <body class="bg-canvas text-ink antialiased selection:bg-signal/20">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

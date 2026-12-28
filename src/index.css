@@ -4,151 +4,197 @@
 
 @layer base {
   :root {
-    /* Legacy vars aligned to Foundry Mark Editorial Monograph System */
-    --bg: #FAF9F6;
-    --surface: #F2F0EA;
-    --text-primary: #141413;
-    --text-secondary: #767B86;
-    --border: #E4E1D8;
-    --accent: #3B6CFF;
+    color-scheme: light;
+    /* Gallery Light Mode (Secondary Toggle) */
+    --pps-bg-rgb: 250 249 246;        /* #FAF9F6 */
+    --pps-surface-rgb: 242 240 235;   /* #F2F0EB */
+    --pps-elevated-rgb: 255 255 255;  /* #FFFFFF */
+    --pps-border-rgb: 226 223 215;    /* #E2DFD7 */
+    --pps-ink-rgb: 17 17 19;          /* #111113 */
+    --pps-muted-rgb: 100 104 114;     /* #646872 (>=4.9:1 contrast on light) */
+    --pps-titanium-rgb: 132 136 146;  /* #848892 */
+    --pps-accent-rgb: 47 91 255;      /* #2F5BFF */
 
-    /* pro promptstudio Brand System Tokens */
-    --pps-bg: #FAF9F6;
-    --pps-surface: #F2F0EA;
-    --pps-surface-elevated: #FFFFFF;
-    --pps-border: #E4E1D8;
-    --pps-border-strong: #CECAC0;
-    --pps-ink: #141413;
-    --pps-ink-secondary: #767B86;
-    --pps-ink-muted: #8E93A0;
-    --pps-mark-primary: #141413;
-    --pps-mark-accent: #8E93A0;
-    --pps-accent: #3B6CFF;
-    --pps-accent-hover: #2958EB;
-    --pps-accent-soft: rgba(59, 108, 255, 0.12);
-    --pps-font-display: 'Clash Display', 'Epilogue', -apple-system, BlinkMacSystemFont, sans-serif;
+    --bg: #FAF9F6;
+    --surface: #F2F0EB;
+    --text-primary: #111113;
+    --text-secondary: #646872;
+    --border: #E2DFD7;
+    --accent: #2F5BFF;
+
+    --pps-font-display: 'Inter Tight', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --pps-font-editorial: 'Instrument Serif', Georgia, serif;
-    --pps-font-body: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+    --pps-font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --pps-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --ease-gallery: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .dark {
+    color-scheme: dark;
+    /* Studio Dark OLED — Primary Default Experience */
+    --pps-bg-rgb: 9 9 11;             /* #09090B Deep Tinted Obsidian */
+    --pps-surface-rgb: 17 17 19;      /* #111113 Matte Architectural Surface */
+    --pps-elevated-rgb: 22 22 25;     /* #161619 Card / Popover Surface */
+    --pps-border-rgb: 38 38 43;       /* #26262B Crisp 1px Structural Hairline */
+    --pps-ink-rgb: 244 244 245;       /* #F4F4F5 High-Contrast Alabaster */
+    --pps-muted-rgb: 154 154 166;     /* #9A9AA6 (>=6.5:1 WCAG AA on #09090B) */
+    --pps-titanium-rgb: 132 132 144;  /* #848490 */
+    --pps-accent-rgb: 110 155 255;    /* #6E9BFF Restrained Studio Cobalt */
+
+    --bg: #09090B;
+    --surface: #111113;
+    --text-primary: #F4F4F5;
+    --text-secondary: #9A9AA6;
+    --border: #26262B;
+    --accent: #6E9BFF;
   }
 
   html {
-    scroll-behavior: smooth;
-    -webkit-overflow-scrolling: touch;
+    background-color: rgb(var(--pps-bg-rgb));
+    color: rgb(var(--pps-ink-rgb));
+    overflow-x: clip;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: hidden;
   }
 
   body {
     font-family: var(--pps-font-body);
-    background-color: var(--bg);
-    color: var(--text-primary);
+    background-color: rgb(var(--pps-bg-rgb));
+    color: rgb(var(--pps-ink-rgb));
+    letter-spacing: -0.011em;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: rgb(var(--pps-accent-rgb) / 0.25);
+    color: rgb(var(--pps-ink-rgb));
   }
 }
 
-.font-display {
-  font-family: var(--pps-font-display);
-  letter-spacing: -0.03em;
-}
-
+.font-display,
 .clash-display {
   font-family: var(--pps-font-display);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
 }
 
-.pps-wordmark {
-  font-family: var(--pps-font-display);
+.font-editorial {
+  font-family: var(--pps-font-editorial);
 }
 
-/* Foundry Mark Breakout-Tile Reveal (logo-animation spec, <=1.2s) */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Foundry Mark Breakout-Tile Reveal (<=1.0s) */
 @keyframes pps-frame-in {
-  0% { opacity: 0; transform: scale(0.9); }
+  0% { opacity: 0; transform: scale(0.92); }
   100% { opacity: 1; transform: scale(1); }
 }
 
 @keyframes pps-inner-in {
-  0% { opacity: 0; transform: translate(-8px, 8px); }
+  0% { opacity: 0; transform: translate(-6px, 6px); }
   100% { opacity: 1; transform: translate(0, 0); }
 }
 
 @keyframes pps-tile-in {
-  0% { opacity: 0; transform: translate(-22px, 22px) scale(0.78); }
-  78% { opacity: 1; transform: translate(2px, -2px) scale(1.03); }
+  0% { opacity: 0; transform: translate(-18px, 18px) scale(0.84); }
   100% { opacity: 1; transform: translate(0, 0) scale(1); }
-}
-
-@keyframes pps-mark-settle {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.03); }
-  100% { transform: scale(1); }
-}
-
-.pps-mark-settle {
-  transform-origin: 128px 128px;
-  animation: pps-mark-settle 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.78s both;
 }
 
 .pps-frame-in {
   transform-origin: 128px 128px;
-  animation: pps-frame-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+  animation: pps-frame-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
 }
 
 .pps-inner-in {
   transform-origin: 128px 128px;
-  animation: pps-inner-in 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+  animation: pps-inner-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
 }
 
 .pps-tile-in {
   transform-origin: 192px 64px;
-  animation: pps-tile-in 0.54s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+  animation: pps-tile-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+/* Quiet Monochrome Ticker */
+@keyframes pps-marquee {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.animate-pps-marquee {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: pps-marquee 30s linear infinite;
+}
+
+.motion-paused .animate-pps-marquee {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pps-mark-settle,
   .pps-frame-in,
   .pps-inner-in,
-  .pps-tile-in {
+  .pps-tile-in,
+  .animate-pps-marquee {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
 }
 
-.hero-gradient {
-  background: radial-gradient(circle at 28% 36%, rgba(59, 108, 255, 0.08) 0%, rgba(250, 249, 246, 0) 60%),
-              radial-gradient(circle at 80% 60%, rgba(142, 147, 160, 0.10) 0%, rgba(250, 249, 246, 0) 60%);
+/* Quiet top studio ambient light — zero neon blobs */
+.hero-studio-light {
+  background: radial-gradient(ellipse 70% 45% at 50% -10%, rgba(255, 255, 255, 0.045), transparent 70%);
 }
 
-.dot-grid {
-  background-image: radial-gradient(var(--border) 1.5px, transparent 1.5px);
-  background-size: 32px 32px;
+html:not(.dark) .hero-studio-light {
+  background: radial-gradient(ellipse 70% 45% at 50% -10%, rgba(17, 17, 19, 0.03), transparent 70%);
 }
 
 .card-shadow {
-  box-shadow: 0px 2px 4px rgba(20, 20, 19, 0.04), 0px 1px 1px rgba(20, 20, 19, 0.015);
+  box-shadow: 0px 1px 2px rgba(17, 17, 19, 0.04), 0px 4px 16px rgba(17, 17, 19, 0.025);
+}
+
+.dark .card-shadow {
+  box-shadow: 0px 1px 0px rgba(255, 255, 255, 0.04) inset, 0px 12px 30px -16px rgba(0, 0, 0, 0.65);
 }
 
 .transition-standard {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Custom Range Slider */
+/* Range Slider */
 .range-slider::-webkit-slider-runnable-track {
-  height: 4px;
-  background: var(--border);
+  height: 3px;
+  background: rgb(var(--pps-border-rgb));
   border-radius: 2px;
 }
 .range-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
-  height: 20px;
-  width: 20px;
-  background: var(--text-primary);
-  border: 2px solid white;
+  height: 16px;
+  width: 16px;
+  background: rgb(var(--pps-ink-rgb));
+  border: 2px solid rgb(var(--pps-elevated-rgb));
   border-radius: 50%;
-  margin-top: -8px;
+  margin-top: -6.5px;
   cursor: pointer;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 /* Hide scrollbar */

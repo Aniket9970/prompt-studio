@@ -1,417 +1,423 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { CreditCard, Lock, Trash2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { CreditCard, Lock, Trash2, Check, ArrowRight, ShieldCheck, User } from 'lucide-react';
+import { SignInButton, useAuth, useUser } from '@clerk/react';
 import { useCart } from '../context/CartContext';
-import { motion } from 'motion/react';
-import { Magnetic } from '../components/motion-primitives/magnetic';
-import { AnimatedBackground } from '../components/motion-primitives/animated-background';
+import { useSubscription } from '../context/SubscriptionContext';
+import { PromptMediaThumbnail } from '../components/PromptMediaThumbnail';
 
 export const CheckoutPage: React.FC = () => {
-  const { cart, removeFromCart, subtotal, discount, total, promoCode, applyPromo, clearCart, addOrder } = useCart();
+  const [searchParams] = useSearchParams();
+  const planParam = searchParams.get('plan'); // 'pro' | null
+
+  const { isSignedIn } = useAuth();
+  const { user } = useUser();
+  const { subscription, startFreeTrial, startStripeCheckout } = useSubscription();
+  const {
+    cart,
+    removeFromCart,
+    subtotal,
+    discount,
+    promoCode,
+    applyPromo,
+    clearCart,
+    addOrder,
+  } = useCart();
   const navigate = useNavigate();
 
-  const [paymentMethod, setPaymentMethod] = useState<'card' | 'paypal' | 'apple'>('card');
-  const [email, setEmail] = useState('alex@example.com');
-  const [fullName, setFullName] = useState('Alex Johnson');
-  const [streetAddress, setStreetAddress] = useState('123 Creative Lane');
-  const [city, setCity] = useState('San Francisco');
-  const [state, setState] = useState('CA');
-  const [zip, setZip] = useState('94103');
-  const [sameBilling, setSameBilling] = useState(true);
-  const [cardNumber, setCardNumber] = useState('•••• •••• •••• 4242');
-  const [expiry, setExpiry] = useState('12/28');
-  const [cvv, setCvv] = useState('123');
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'razorpay' | 'apple'>('card');
+  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState('');
   const [promoInput, setPromoInput] = useState('');
+  const [promoFeedback, setPromoFeedback] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const tax = 0.00; // Tax is estimated at $0.00 in the design
-
-  const handleCompletePurchase = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (cart.length > 0) {
-      await addOrder(cart, total, paymentMethod === 'card' ? 'Credit Card' : paymentMethod === 'paypal' ? 'PayPal' : 'Apple Pay');
-      clearCart();
+  useEffect(() => {
+    if (user?.primaryEmailAddress?.emailAddress && !email) {
+      setEmail(user.primaryEmailAddress.emailAddress);
     }
-    navigate('/confirmation');
+    if (user?.fullName && !fullName) {
+      setFullName(user.fullName);
+    }
+  }, [user, email, fullName]);
+
+  const isProPlanFlow = planParam === 'pro';
+  const isProTrialCheckout = isProPlanFlow && subscription.trialEligible;
+  const isProPaidStripeCheckout = isProPlanFlow && !subscription.trialEligible;
+  const effectiveSubtotal = isProPlanFlow ? 9 : subtotal;
+  const effectiveDiscount = isProTrialCheckout ? 9 : discount;
+  const effectiveTotal = Math.max(0, effectiveSubtotal - effectiveDiscount);
+  const isNoCardRequired = isProTrialCheckout || (!isProPaidStripeCheckout && effectiveTotal === 0);
+
+  const trialEndDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
+  const handleApplyPromo = () => {
+    if (!promoInput.trim()) return;
+    const ok = applyPromo(promoInput.trim());
+    setPromoFeedback(
+      ok ? `Code ${promoInput.trim().toUpperCase()} applied` : 'Invalid promo code'
+    );
+  };
+
+  const handleComplete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCheckoutError(null);
+    setSubmitting(true);
+    try {
+      if (isProTrialCheckout) {
+        const res = await startFreeTrial();
+        if (!res.ok) {
+          setCheckoutError(res.error || 'Could not activate your free month.');
+          return;
+        }
+        navigate('/account?tab=profile');
+        return;
+      }
+
+      if (isProPaidStripeCheckout) {
+        const res = await startStripeCheckout();
+        if (!res.ok) {
+          setCheckoutError(res.error || 'Could not launch Dodo Payments Checkout.');
+        }
+        return;
+      }
+
+      if (cart.length > 0) {
+        const methodLabel =
+          effectiveTotal === 0
+            ? 'Instant Free Claim'
+            : paymentMethod === 'card'
+            ? 'Card'
+            : paymentMethod === 'razorpay'
+            ? 'UPI / Razorpay'
+            : 'Apple Pay';
+        await addOrder(cart, effectiveTotal, methodLabel);
+        clearCart();
+      }
+      navigate('/confirmation');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFEFB]">
-      <main className="flex-1 max-w-[1240px] mx-auto w-full px-4 sm:px-8 py-6 sm:py-12 md:py-20">
+    <main className="min-h-screen bg-canvas text-ink py-10 sm:py-16">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Step Indicator */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="flex items-center justify-center mb-8 sm:mb-16"
-        >
-          <nav className="flex items-center gap-2.5 sm:gap-8 md:gap-16">
-            <div className="flex items-center gap-2 sm:gap-3">
-              <Link
-                to="/cart"
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[#E8E9F0] flex items-center justify-center text-xs font-bold text-[#1A1A18]/40 hover:border-[#1A1A18] transition-all"
-              >
+        <div className="flex items-center justify-center mb-10 sm:mb-14">
+          <nav className="flex items-center gap-3 sm:gap-6 font-mono text-[11px] uppercase tracking-[0.14em]">
+            <Link to={isProTrialCheckout ? '/#pricing' : '/cart'} className="flex items-center gap-2 text-muted hover:text-ink">
+              <span className="w-6 h-6 rounded-full border border-hairline flex items-center justify-center">
                 1
-              </Link>
-              <span className="text-xs sm:text-sm font-bold text-[#1A1A18]/40">Cart</span>
-            </div>
-            <div className="w-3 sm:w-8 h-px bg-[#E8E9F0]" />
-            <div className="flex items-center gap-2 sm:gap-3">
-              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#1A1A18] flex items-center justify-center text-xs font-bold text-white shadow-sm">
+              </span>
+              <span>{isProTrialCheckout ? 'Plan' : 'Cart'}</span>
+            </Link>
+            <span className="w-6 h-px bg-hairline" />
+            <span className="flex items-center gap-2 text-ink font-medium">
+              <span className="w-6 h-6 rounded-full bg-ink text-canvas flex items-center justify-center">
                 2
               </span>
-              <span className="text-xs sm:text-sm font-bold text-[#1A1A18]">Checkout</span>
-            </div>
-            <div className="w-3 sm:w-8 h-px bg-[#E8E9F0]" />
-            <div className="flex items-center gap-2 sm:gap-3">
-              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[#E8E9F0] flex items-center justify-center text-xs font-bold text-[#1A1A18]/40">
+              <span>{isProTrialCheckout ? 'Activate Free Month' : 'Checkout'}</span>
+            </span>
+            <span className="w-6 h-px bg-hairline" />
+            <span className="flex items-center gap-2 text-muted">
+              <span className="w-6 h-6 rounded-full border border-hairline flex items-center justify-center">
                 3
               </span>
-              <span className="text-xs sm:text-sm font-bold text-[#1A1A18]/40">Confirm</span>
-            </div>
+              <span>Access</span>
+            </span>
           </nav>
-        </motion.div>
+        </div>
 
-        <form onSubmit={handleCompletePurchase} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
-          {/* Left Form: Contact & Shipping & Payment */}
-          <div className="lg:col-span-7 space-y-12">
-            {/* Contact Information */}
+        <form onSubmit={handleComplete} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+          {/* Left Column */}
+          <div className="lg:col-span-7 space-y-6">
             <div>
-              <h2 className="font-display text-3xl font-bold mb-8">Contact Information</h2>
-              <div className="space-y-4">
-                <label className="block">
-                  <span className="text-xs font-bold uppercase tracking-widest text-[#1A1A18]/40 mb-2 block">
-                    Email Address
-                  </span>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="alex@example.com"
-                    className="w-full h-14 px-5 bg-white border border-[#E8E9F0] rounded-xl focus:outline-none focus:border-[#8AAAFF] focus:ring-4 focus:ring-[#8AAAFF]/5 transition-all font-medium"
-                  />
-                </label>
-              </div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-2">
+                {isProTrialCheckout
+                  ? '1 Month Free · No Credit Card Required'
+                  : 'Digital Delivery · Instant Access'}
+              </p>
+              <h1 className="font-display font-medium text-3xl sm:text-4xl tracking-[-0.035em] text-ink">
+                {isProTrialCheckout
+                  ? 'Start your free month of Studio Pro.'
+                  : effectiveTotal === 0
+                  ? 'Claim your prompts instantly.'
+                  : 'Complete your order.'}
+              </h1>
             </div>
 
-            {/* Shipping Address */}
-            <div>
-              <h2 className="font-display text-3xl font-bold mb-8">Shipping Address</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="md:col-span-2">
-                  <label className="block">
-                    <span className="text-xs font-bold uppercase tracking-widest text-[#1A1A18]/40 mb-2 block">
-                      Full Name
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Alex Johnson"
-                      className="w-full h-14 px-5 bg-white border border-[#E8E9F0] rounded-xl focus:outline-none focus:border-[#8AAAFF] focus:ring-4 focus:ring-[#8AAAFF]/5 transition-all font-medium"
-                    />
-                  </label>
-                </div>
-                <div className="md:col-span-2">
-                  <label className="block">
-                    <span className="text-xs font-bold uppercase tracking-widest text-[#1A1A18]/40 mb-2 block">
-                      Street Address
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      value={streetAddress}
-                      onChange={(e) => setStreetAddress(e.target.value)}
-                      placeholder="123 Creative Lane"
-                      className="w-full h-14 px-5 bg-white border border-[#E8E9F0] rounded-xl focus:outline-none focus:border-[#8AAAFF] focus:ring-4 focus:ring-[#8AAAFF]/5 transition-all font-medium"
-                    />
-                  </label>
+            {/* Login Gate when claiming Pro flow while signed out */}
+            {isProPlanFlow && !isSignedIn ? (
+              <div className="rounded-[16px] bg-elevated border border-hairline p-6 sm:p-8 space-y-5 card-shadow">
+                <div className="w-11 h-11 rounded-xl bg-surface border border-hairline flex items-center justify-center text-ink">
+                  <User className="w-5 h-5" />
                 </div>
                 <div>
-                  <label className="block">
-                    <span className="text-xs font-bold uppercase tracking-widest text-[#1A1A18]/40 mb-2 block">
-                      City
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="San Francisco"
-                      className="w-full h-14 px-5 bg-white border border-[#E8E9F0] rounded-xl focus:outline-none focus:border-[#8AAAFF] focus:ring-4 focus:ring-[#8AAAFF]/5 transition-all font-medium"
-                    />
-                  </label>
+                  <h2 className="font-display font-medium text-xl text-ink mb-1.5">
+                    Sign in to activate your free month
+                  </h2>
+                  <p className="text-sm text-muted leading-relaxed">
+                    No credit card is asked or stored. Log in with your account to unlock 30 days of Studio Pro immediately (renews optionally at $9/month after {trialEndDate}).
+                  </p>
                 </div>
-                <div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block">
-                        <span className="text-xs font-bold uppercase tracking-widest text-[#1A1A18]/40 mb-2 block">
-                          State
-                        </span>
-                        <input
-                          type="text"
-                          required
-                          value={state}
-                          onChange={(e) => setState(e.target.value)}
-                          placeholder="CA"
-                          className="w-full h-14 px-5 bg-white border border-[#E8E9F0] rounded-xl focus:outline-none focus:border-[#8AAAFF] focus:ring-4 focus:ring-[#8AAAFF]/5 transition-all font-medium"
-                        />
-                      </label>
-                    </div>
-                    <div>
-                      <label className="block">
-                        <span className="text-xs font-bold uppercase tracking-widest text-[#1A1A18]/40 mb-2 block">
-                          ZIP
-                        </span>
-                        <input
-                          type="text"
-                          required
-                          value={zip}
-                          onChange={(e) => setZip(e.target.value)}
-                          placeholder="94103"
-                          className="w-full h-14 px-5 bg-white border border-[#E8E9F0] rounded-xl focus:outline-none focus:border-[#8AAAFF] focus:ring-4 focus:ring-[#8AAAFF]/5 transition-all font-medium"
-                        />
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-6 flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  id="same-billing"
-                  checked={sameBilling}
-                  onChange={(e) => setSameBilling(e.target.checked)}
-                  className="w-5 h-5 rounded border-[#E8E9F0] text-[#1A1A18] focus:ring-[#8AAAFF]"
-                />
-                <label htmlFor="same-billing" className="text-sm font-medium text-[#1A1A18]/60 cursor-pointer">
-                  Billing address is same as shipping
-                </label>
-              </div>
-            </div>
-
-            {/* Payment Method */}
-            <div>
-              <h2 className="font-display text-3xl font-bold mb-8">Payment Method</h2>
-              <div className="flex gap-3 mb-8 bg-[#F7F8FC] p-1.5 rounded-2xl border border-[#E8E9F0]">
-                <AnimatedBackground
-                  defaultValue="card"
-                  className="bg-white rounded-xl card-shadow border border-[#8AAAFF]/40"
-                  transition={{
-                    type: 'spring',
-                    bounce: 0.15,
-                    duration: 0.35,
-                  }}
-                  onValueChange={(val) => {
-                    if (val) setPaymentMethod(val as 'card' | 'paypal' | 'apple');
-                  }}
-                >
+                <SignInButton mode="modal">
                   <button
                     type="button"
-                    data-id="card"
-                    className={`flex-1 py-4 px-6 flex flex-col items-center justify-center rounded-xl transition-colors z-10 ${
-                      paymentMethod === 'card' ? 'text-[#1A1A18]' : 'text-[#1A1A18]/50 hover:text-[#1A1A18]'
-                    }`}
+                    className="h-12 px-7 rounded-full bg-ink text-canvas text-sm font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 transition-standard"
                   >
-                    <CreditCard className={`w-6 h-6 mb-2 ${paymentMethod === 'card' ? 'text-[#8AAAFF]' : 'currentColor'}`} />
-                    <span className="text-xs font-bold uppercase tracking-widest">Card</span>
+                    <span>Login to Claim 1 Month Free</span>
+                    <ArrowRight className="w-4 h-4" />
                   </button>
-
-                  <button
-                    type="button"
-                    data-id="paypal"
-                    className={`flex-1 py-4 px-6 flex flex-col items-center justify-center rounded-xl transition-colors z-10 ${
-                      paymentMethod === 'paypal' ? 'text-[#1A1A18]' : 'text-[#1A1A18]/50 hover:text-[#1A1A18]'
-                    }`}
-                  >
-                    <span className="font-display font-black text-xl italic text-[#003087] mb-2 leading-none">P</span>
-                    <span className="text-xs font-bold uppercase tracking-widest">PayPal</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    data-id="apple"
-                    className={`flex-1 py-4 px-6 flex flex-col items-center justify-center rounded-xl transition-colors z-10 ${
-                      paymentMethod === 'apple' ? 'text-[#1A1A18]' : 'text-[#1A1A18]/50 hover:text-[#1A1A18]'
-                    }`}
-                  >
-                    <span className="font-black text-base mb-2"> Pay</span>
-                    <span className="text-xs font-bold uppercase tracking-widest">Apple Pay</span>
-                  </button>
-                </AnimatedBackground>
+                </SignInButton>
               </div>
-
-              {/* Card Inputs */}
-              {paymentMethod === 'card' && (
-                <div className="space-y-5 bg-[#F7F8FC] p-4 sm:p-8 rounded-2xl sm:rounded-[24px] border border-[#E8E9F0]">
-                  <label className="block">
-                    <span className="text-xs font-bold uppercase tracking-widest text-[#1A1A18]/40 mb-2 block">
-                      Card Number
-                    </span>
-                    <div className="relative flex items-center">
+            ) : (
+              <>
+                <div className="rounded-[16px] bg-elevated border border-hairline p-6 sm:p-7 space-y-5 card-shadow">
+                  <h2 className="font-display font-medium text-lg text-ink">Account Details</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <label className="block">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mb-2 block">
+                        Full Name
+                      </span>
                       <input
                         type="text"
-                        value={cardNumber}
-                        onChange={(e) => setCardNumber(e.target.value)}
-                        placeholder="0000 0000 0000 0000"
-                        className="w-full h-12 sm:h-14 px-4 sm:px-5 bg-white border border-[#E8E9F0] rounded-xl focus:outline-none focus:border-[#8AAAFF] transition-all font-medium text-sm"
+                        required
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Your name"
+                        className="w-full h-11 px-4 rounded-xl bg-surface border border-hairline text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-signal transition-colors"
                       />
-                      <span className="absolute right-4 font-black text-xs uppercase tracking-wider text-[#1A1A18]/40">
-                        VISA
+                    </label>
+
+                    <label className="block">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mb-2 block">
+                        Email
                       </span>
-                    </div>
-                  </label>
-                  <div className="grid grid-cols-2 gap-3 sm:gap-6">
-                    <div>
-                      <label className="block">
-                        <span className="text-xs font-bold uppercase tracking-widest text-[#1A1A18]/40 mb-2 block">
-                          Expiry
-                        </span>
-                        <input
-                          type="text"
-                          value={expiry}
-                          onChange={(e) => setExpiry(e.target.value)}
-                          placeholder="MM/YY"
-                          className="w-full h-12 sm:h-14 px-4 sm:px-5 bg-white border border-[#E8E9F0] rounded-xl focus:outline-none focus:border-[#8AAAFF] transition-all font-medium text-sm"
-                        />
-                      </label>
-                    </div>
-                    <div>
-                      <label className="block">
-                        <span className="text-xs font-bold uppercase tracking-widest text-[#1A1A18]/40 mb-2 block">
-                          CVV
-                        </span>
-                        <input
-                          type="text"
-                          value={cvv}
-                          onChange={(e) => setCvv(e.target.value)}
-                          placeholder="123"
-                          className="w-full h-12 sm:h-14 px-4 sm:px-5 bg-white border border-[#E8E9F0] rounded-xl focus:outline-none focus:border-[#8AAAFF] transition-all font-medium text-sm"
-                        />
-                      </label>
-                    </div>
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@studio.com"
+                        className="w-full h-11 px-4 rounded-xl bg-surface border border-hairline text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-signal transition-colors"
+                      />
+                    </label>
                   </div>
                 </div>
-              )}
-            </div>
+
+                {isNoCardRequired ? (
+                  <div className="rounded-[16px] bg-emerald-500/10 border border-emerald-500/25 p-5 sm:p-6 flex items-start gap-4">
+                    <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                      <Check className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-display font-medium text-base text-ink mb-1">
+                        {isProTrialCheckout
+                          ? 'No credit card required today'
+                          : 'No payment required'}
+                      </h3>
+                      <p className="text-sm text-muted leading-relaxed">
+                        {isProTrialCheckout
+                          ? `Your 30-day Studio Pro trial runs free through ${trialEndDate}. You’ll only add a payment method if you choose to continue at $9/month.`
+                          : 'All items in your cart are free digital prompts. Confirm below to save them into your collection immediately.'}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-[16px] bg-elevated border border-hairline p-6 sm:p-7 space-y-5 card-shadow">
+                    <h2 className="font-display font-medium text-lg text-ink">Payment Method</h2>
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {(
+                        [
+                          { id: 'card', label: 'Card' },
+                          { id: 'razorpay', label: 'UPI / Razorpay' },
+                          { id: 'apple', label: 'Apple Pay' },
+                        ] as const
+                      ).map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setPaymentMethod(m.id)}
+                          className={`h-11 rounded-xl border text-xs font-medium transition-standard ${
+                            paymentMethod === m.id
+                              ? 'bg-ink text-canvas border-ink'
+                              : 'bg-surface border-hairline text-ink hover:border-ink/30'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="rounded-xl bg-surface border border-hairline p-4 flex items-start gap-3 text-xs text-muted leading-relaxed">
+                      <CreditCard className="w-4 h-4 text-signal shrink-0 mt-0.5" />
+                      <span>
+                        You will be redirected to secure <strong className="text-ink font-medium">Dodo Payments Checkout</strong> (Cards, Apple Pay, Google Pay &amp; UPI) to activate your $9/month Studio Pro subscription. Cancel anytime in one click.
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {checkoutError && (
+                  <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-400">
+                    {checkoutError}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full h-12 rounded-full bg-ink text-canvas text-sm font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 transition-standard disabled:opacity-50"
+                >
+                  {isProTrialCheckout ? (
+                    <>
+                      <span>{submitting ? 'Activating...' : 'Activate 1 Month Free (No Card Needed)'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  ) : isProPaidStripeCheckout ? (
+                    <>
+                      <Lock className="w-4 h-4" />
+                      <span>{submitting ? 'Redirecting to Dodo...' : 'Continue to Dodo Payments · $9.00/mo'}</span>
+                    </>
+                  ) : effectiveTotal === 0 ? (
+                    <>
+                      <span>Claim Free Prompts Instantly</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="w-4 h-4" />
+                      <span>{submitting ? 'Processing...' : `Pay $${effectiveTotal.toFixed(2)}`}</span>
+                    </>
+                  )}
+                </button>
+
+                <p className="flex items-center justify-center gap-2 text-xs text-muted">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Instant digital access · Cancel anytime</span>
+                </p>
+              </>
+            )}
           </div>
 
-          {/* Right Column: Order Summary */}
-          <div className="lg:col-span-5">
-            <div className="sticky top-28 bg-[#F7F8FC] border border-[#E8E9F0] rounded-2xl sm:rounded-[32px] p-5 sm:p-8 card-shadow">
-              <h3 className="font-display text-xl sm:text-2xl font-bold mb-6 sm:mb-8">Order Summary</h3>
+          {/* Right Summary */}
+          <aside className="lg:col-span-5">
+            <div className="rounded-[16px] bg-elevated border border-hairline p-6 sm:p-7 sticky top-28 card-shadow">
+              <h2 className="font-display font-medium text-xl text-ink mb-6">Order Summary</h2>
 
-              {/* Items List */}
-              <div className="space-y-6 mb-8">
-                {cart.map((item) => (
-                  <div key={item.prompt.id} className="flex gap-4 items-center">
-                    <div className="w-20 h-20 bg-[#EEF0F5] rounded-2xl overflow-hidden flex-shrink-0">
-                      <img
-                        src={item.prompt.imageUrl}
-                        className="w-full h-full object-cover"
-                        alt={item.prompt.title}
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://placehold.co/600x400/1a1a1a/888?text=Image';
-                        }}
-                      />
+              {isProPlanFlow ? (
+                <div className="p-4 rounded-xl bg-surface border border-hairline mb-6">
+                  <div className="flex items-center justify-between gap-3 mb-1.5">
+                    <span className="font-display font-medium text-base text-ink">
+                      Studio Pro Monthly
+                    </span>
+                    <div className="flex items-baseline gap-2 font-mono tabular-nums">
+                      {isProTrialCheckout ? (
+                        <>
+                          <span className="text-xs text-muted line-through">$9.00</span>
+                          <span className="text-sm font-medium text-emerald-500">$0.00</span>
+                        </>
+                      ) : (
+                        <span className="text-sm font-medium text-ink">$9.00/mo</span>
+                      )}
                     </div>
-                    <div className="flex-1">
-                      <h4 className="font-bold text-sm leading-tight">{item.prompt.title}</h4>
-                      <p className="text-xs text-[#1A1A18]/40 font-bold uppercase mt-1">{item.prompt.typeLabel || item.prompt.model}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-black text-sm">
-                        {typeof item.prompt.price === 'number' ? `$${item.prompt.price.toFixed(2)}` : 'Free'}
-                      </p>
+                  </div>
+                  <p className="font-mono text-[11px] text-muted">
+                    {isProTrialCheckout
+                      ? `First 30 days free · $9/mo after ${trialEndDate}`
+                      : 'Recurring $9/month via Dodo Payments · Cancel anytime'}
+                  </p>
+                </div>
+              ) : cart.length === 0 ? (
+                <p className="text-sm text-muted mb-6">No prompts in cart yet.</p>
+              ) : (
+                <div className="space-y-3 mb-6">
+                  {cart.map((item) => (
+                    <div
+                      key={item.prompt.id}
+                      className="flex items-center gap-3.5 p-2.5 rounded-xl bg-surface/60 border border-hairline"
+                    >
+                      <div className="w-16 aspect-video rounded-lg overflow-hidden bg-surface shrink-0">
+                        <PromptMediaThumbnail prompt={item.prompt} mode="thumb" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-ink truncate">
+                          {item.prompt.title}
+                        </p>
+                        <p className="font-mono text-[10px] text-muted tabular-nums">
+                          {typeof item.prompt.price === 'number' && item.prompt.price > 0
+                            ? `$${item.prompt.price.toFixed(2)}`
+                            : 'Free'}
+                        </p>
+                      </div>
                       <button
                         type="button"
                         onClick={() => removeFromCart(item.prompt.id)}
-                        className="text-[#1A1A18]/30 hover:text-red-500 transition-colors mt-1"
-                        title="Remove"
+                        className="p-1.5 text-muted hover:text-rose-500 transition-colors"
+                        aria-label="Remove item"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
 
-              {/* Pricing breakdown */}
-              <div className="pt-8 border-t border-[#E8E9F0] space-y-4 mb-8">
-                <div className="flex justify-between items-center text-sm font-medium">
-                  <span className="text-[#1A1A18]/40 uppercase tracking-widest text-[10px] font-bold">Subtotal</span>
-                  <span className="font-bold">${subtotal.toFixed(2)}</span>
+              {!isProTrialCheckout && (
+                <>
+                  <div className="flex gap-2 mb-5">
+                    <input
+                      type="text"
+                      value={promoInput}
+                      onChange={(e) => setPromoInput(e.target.value)}
+                      placeholder="Promo code"
+                      className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-surface border border-hairline text-xs text-ink placeholder:text-muted/70 focus:outline-none focus:border-signal"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleApplyPromo}
+                      className="h-10 px-4 rounded-xl bg-surface border border-hairline text-xs font-medium text-ink hover:bg-hairline/70 transition-colors"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  {promoFeedback && (
+                    <p className="text-xs text-signal -mt-3 mb-4">{promoFeedback}</p>
+                  )}
+                </>
+              )}
+
+              <div className="space-y-2.5 text-sm pt-4 border-t border-hairline">
+                <div className="flex justify-between">
+                  <span className="text-muted">Monthly Plan</span>
+                  <span className="font-mono text-ink tabular-nums">
+                    ${effectiveSubtotal.toFixed(2)}
+                  </span>
                 </div>
-                <div className="flex justify-between items-center text-sm font-medium">
-                  <span className="text-[#1A1A18]/40 uppercase tracking-widest text-[10px] font-bold">Tax</span>
-                  <span className="font-bold">${tax.toFixed(2)}</span>
-                </div>
-                {discount > 0 && (
-                  <div className="flex justify-between items-center text-sm font-medium text-[#28C840]">
-                    <span className="uppercase tracking-widest text-[10px] font-bold">
-                      Discount ({promoCode})
+                {effectiveDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-500">
+                    <span>{isProTrialCheckout ? '1 Month Free Offer' : `Discount (${promoCode})`}</span>
+                    <span className="font-mono tabular-nums">
+                      -${effectiveDiscount.toFixed(2)}
                     </span>
-                    <span className="font-bold">-${discount.toFixed(2)}</span>
                   </div>
                 )}
-                <div className="flex justify-between items-center pt-4 border-t border-[#E8E9F0]">
-                  <span className="font-display font-bold text-lg">Total</span>
-                  <span className="font-display font-black text-3xl">${total.toFixed(2)}</span>
+                <div className="flex justify-between pt-3 border-t border-hairline items-baseline">
+                  <span className="font-medium text-ink">Due Today</span>
+                  <span className="font-display text-2xl font-medium text-ink tabular-nums">
+                    ${effectiveTotal.toFixed(2)}
+                  </span>
                 </div>
-              </div>
-
-              {/* Promo input */}
-              <div className="space-y-4">
-                <div className="relative flex items-center mb-6">
-                  <input
-                    type="text"
-                    value={promoInput}
-                    onChange={(e) => setPromoInput(e.target.value)}
-                    placeholder="PROMO CODE"
-                    className="w-full h-12 px-4 bg-white border border-[#E8E9F0] rounded-xl text-xs font-bold focus:outline-none focus:border-[#8AAAFF] transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (promoInput.trim()) applyPromo(promoInput);
-                    }}
-                    className="absolute right-2 px-4 py-1.5 bg-[#1A1A18] text-white text-[10px] font-bold rounded-lg uppercase tracking-widest hover:bg-[#3A3A42] transition-all"
-                  >
-                    Apply
-                  </button>
-                </div>
-
-                <Magnetic intensity={0.15} range={60}>
-                  <button
-                    type="submit"
-                    className="w-full h-[64px] bg-[#1A1A18] text-white rounded-2xl font-black text-lg flex items-center justify-center gap-3 hover:bg-[#3A3A42] transition-colors shadow-xl shadow-[#1A1A18]/10 active:scale-95"
-                  >
-                    Complete Purchase <Lock className="w-5 h-5" />
-                  </button>
-                </Magnetic>
-
-                <Link
-                  to="/browse"
-                  className="block text-center text-[13px] font-bold text-[#1A1A18]/40 hover:text-[#1A1A18] transition-colors"
-                >
-                  Continue Shopping
-                </Link>
-              </div>
-
-              {/* Payment badges */}
-              <div className="mt-8 flex items-center justify-center gap-6 opacity-30 text-xs font-bold uppercase tracking-widest">
-                <span>Stripe</span>
-                <span>•</span>
-                <span>Mastercard</span>
-                <span>•</span>
-                <span>Visa</span>
               </div>
             </div>
-          </div>
+          </aside>
         </form>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 };
