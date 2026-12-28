@@ -4,10 +4,11 @@ import { InView } from './motion-primitives/in-view';
 import { BorderTrail } from './motion-primitives/border-trail';
 import { Magnetic } from './motion-primitives/magnetic';
 import { ArrowRight } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 
 export const CtaBanner: React.FC = () => {
   return (
-    <section className="py-14 sm:py-20 md:py-24 bg-[#1A1A18] text-white relative overflow-hidden">
+    <section className="py-14 sm:py-20 md:py-24 bg-[#121211] text-[#F7F6F2] relative overflow-hidden">
       {/* Ambient Blue Radial Glow */}
       <div className="absolute top-0 right-0 w-1/3 h-full bg-[#8AAAFF]/15 blur-[120px] pointer-events-none"></div>
 
@@ -27,11 +28,12 @@ export const CtaBanner: React.FC = () => {
           transition={{ duration: 0.5 }}
           className="flex flex-col items-center text-center w-full"
         >
+          <BrandLogo variant="symbol" size="lg" theme="dark" className="mb-6 opacity-95" />
           <h2 className="clash-display text-2xl sm:text-4xl md:text-5xl font-semibold mb-4 sm:mb-6 leading-tight">
-            Start Creating Better with <br className="hidden sm:inline" /> Prompt Studio Today
+            Start Creating Better with <br className="hidden sm:inline" /> pro promptstudio Today
           </h2>
-          <p className="text-[#8B8E9A] text-base sm:text-lg max-w-xl mb-8 sm:mb-10 leading-relaxed px-2">
-            Join thousands of creators who are already using Prompt Studio to level up their AI workflow and build better products.
+          <p className="text-[#9FA6B5] text-base sm:text-lg max-w-xl mb-8 sm:mb-10 leading-relaxed px-2">
+            Join serious builders who use pro promptstudio to ship production-grade 3D, interactive, and editorial web experiences without trial and error.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto items-stretch sm:items-center justify-center max-w-xs sm:max-w-none">

@@ -6,7 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
-const DOMAIN = process.env.VITE_SITE_URL || 'https://promptstudio.dev';
+const DOMAIN = process.env.VITE_SITE_URL || 'https://www.propromptstudio.in';
 
 export function slugify(text) {
   return text

@@ -4,12 +4,32 @@
 
 @layer base {
   :root {
-    --bg: #FFFEFB;
-    --surface: #F7F8FC;
-    --text-primary: #1A1A18;
-    --text-secondary: #6B6D75;
-    --border: #E8E9F0;
-    --accent: #8AAAFF;
+    /* Legacy vars aligned to Foundry Mark Editorial Monograph System */
+    --bg: #FAF9F6;
+    --surface: #F2F0EA;
+    --text-primary: #141413;
+    --text-secondary: #767B86;
+    --border: #E4E1D8;
+    --accent: #3B6CFF;
+
+    /* pro promptstudio Brand System Tokens */
+    --pps-bg: #FAF9F6;
+    --pps-surface: #F2F0EA;
+    --pps-surface-elevated: #FFFFFF;
+    --pps-border: #E4E1D8;
+    --pps-border-strong: #CECAC0;
+    --pps-ink: #141413;
+    --pps-ink-secondary: #767B86;
+    --pps-ink-muted: #8E93A0;
+    --pps-mark-primary: #141413;
+    --pps-mark-accent: #8E93A0;
+    --pps-accent: #3B6CFF;
+    --pps-accent-hover: #2958EB;
+    --pps-accent-soft: rgba(59, 108, 255, 0.12);
+    --pps-font-display: 'Clash Display', 'Epilogue', -apple-system, BlinkMacSystemFont, sans-serif;
+    --pps-font-editorial: 'Instrument Serif', Georgia, serif;
+    --pps-font-body: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+    --pps-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
   html {
@@ -18,7 +38,7 @@
   }
 
   body {
-    font-family: 'Satoshi', sans-serif;
+    font-family: var(--pps-font-body);
     background-color: var(--bg);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
@@ -28,18 +48,76 @@
 }
 
 .font-display {
-  font-family: 'Epilogue', sans-serif;
-  letter-spacing: -0.04em;
+  font-family: var(--pps-font-display);
+  letter-spacing: -0.03em;
 }
 
 .clash-display {
-  font-family: 'Epilogue', 'Clash Display', sans-serif;
-  letter-spacing: -0.04em;
+  font-family: var(--pps-font-display);
+  letter-spacing: -0.03em;
+}
+
+.pps-wordmark {
+  font-family: var(--pps-font-display);
+}
+
+/* Foundry Mark Breakout-Tile Reveal (logo-animation spec, <=1.2s) */
+@keyframes pps-frame-in {
+  0% { opacity: 0; transform: scale(0.9); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pps-inner-in {
+  0% { opacity: 0; transform: translate(-8px, 8px); }
+  100% { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes pps-tile-in {
+  0% { opacity: 0; transform: translate(-22px, 22px) scale(0.78); }
+  78% { opacity: 1; transform: translate(2px, -2px) scale(1.03); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes pps-mark-settle {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+.pps-mark-settle {
+  transform-origin: 128px 128px;
+  animation: pps-mark-settle 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.78s both;
+}
+
+.pps-frame-in {
+  transform-origin: 128px 128px;
+  animation: pps-frame-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+}
+
+.pps-inner-in {
+  transform-origin: 128px 128px;
+  animation: pps-inner-in 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.pps-tile-in {
+  transform-origin: 192px 64px;
+  animation: pps-tile-in 0.54s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pps-mark-settle,
+  .pps-frame-in,
+  .pps-inner-in,
+  .pps-tile-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 .hero-gradient {
-  background: radial-gradient(circle at 30% 40%, rgba(138, 170, 255, 0.12) 0%, rgba(255, 254, 251, 0) 60%),
-              radial-gradient(circle at 80% 60%, rgba(184, 201, 255, 0.08) 0%, rgba(255, 254, 251, 0) 60%);
+  background: radial-gradient(circle at 28% 36%, rgba(59, 108, 255, 0.08) 0%, rgba(250, 249, 246, 0) 60%),
+              radial-gradient(circle at 80% 60%, rgba(142, 147, 160, 0.10) 0%, rgba(250, 249, 246, 0) 60%);
 }
 
 .dot-grid {
@@ -48,7 +126,7 @@
 }
 
 .card-shadow {
-  box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.04), 0px 1px 1px rgba(0, 0, 0, 0.01);
+  box-shadow: 0px 2px 4px rgba(20, 20, 19, 0.04), 0px 1px 1px rgba(20, 20, 19, 0.015);
 }
 
 .transition-standard {

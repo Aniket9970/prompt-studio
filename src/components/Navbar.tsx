@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Zap, ShoppingBag, Heart, FolderHeart, LogOut, User, ChevronDown, Lock, Menu, X } from 'lucide-react';
+import { ShoppingBag, Heart, FolderHeart, LogOut, User, ChevronDown, Lock, Menu, X } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 import { SignInButton, SignUpButton, Show, UserButton, useAuth, useClerk, useUser } from '@clerk/react';
 import { useCart } from '../context/CartContext';
 import { useFavorites } from '../context/FavoritesContext';
@@ -55,18 +56,13 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <nav className="sticky top-0 z-50 bg-[#FFFEFB]/90 backdrop-blur-md border-b border-[#E8E9F0] transition-colors transform-gpu">
+    <nav className="sticky top-0 z-50 bg-[#FAF9F6]/90 backdrop-blur-md border-b border-[#E4E1D8] transition-colors transform-gpu">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 md:px-8 h-16 sm:h-20 flex items-center justify-between">
         <div className="flex items-center gap-6 sm:gap-12 lg:gap-16">
-          <Link to="/" id="nav-logo" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
-            <Magnetic intensity={0.2} range={60}>
-              <span className="w-8 h-8 sm:w-9 sm:h-9 bg-[#1A1A18] rounded-xl flex items-center justify-center text-white transition-standard group-hover:scale-105 shadow-sm shrink-0">
-                <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-white" />
-              </span>
+          <Link to="/" id="nav-logo" className="flex items-center group shrink-0">
+            <Magnetic intensity={0.18} range={60}>
+              <BrandLogo size="md" animated />
             </Magnetic>
-            <span className="font-display font-bold text-base sm:text-2xl tracking-tighter text-[#1A1A18] whitespace-nowrap">
-              PROMPT STUDIO
-            </span>
           </Link>
           <div className="hidden lg:flex items-center">
             <AnimatedBackground
@@ -253,7 +249,7 @@ export const Navbar: React.FC = () => {
                   type="button"
                   id="mobile-nav-login-button"
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#1A1A18] text-white hover:bg-[#3A3A42] transition-colors shadow-sm active:scale-95 cursor-pointer whitespace-nowrap"
-                  aria-label="Log in to Prompt Studio"
+                  aria-label="Log in to pro promptstudio"
                 >
                   <User className="w-3.5 h-3.5" />
                   <span>Log in</span>
@@ -338,14 +334,14 @@ export const Navbar: React.FC = () => {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.25, ease: 'easeInOut' }}
-            className="lg:hidden bg-[#FFFEFB] border-b border-[#E8E9F0] overflow-hidden shadow-xl"
+            className="lg:hidden bg-[#FAF9F6] border-b border-[#E4E1D8] overflow-hidden shadow-xl"
           >
             <div className="px-5 py-6 space-y-5 max-h-[calc(100vh-80px)] overflow-y-auto">
               {/* Account Quick Banner at Top of Mobile Menu */}
               <Show when="signed-out">
-                <div className="p-3.5 bg-[#F7F8FC] border border-[#E8E9F0] rounded-2xl flex items-center justify-between gap-3">
+                <div className="p-3.5 bg-[#F2F0EA] border border-[#E4E1D8] rounded-2xl flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#1A1A18]">Welcome to Prompt Studio</p>
+                    <p className="text-xs font-bold text-[#141413]">Welcome to pro promptstudio</p>
                     <p className="text-[11px] text-[#6B6D75] truncate">Log in to unlock prompts & downloads</p>
                   </div>
                   <SignInButton mode="modal">

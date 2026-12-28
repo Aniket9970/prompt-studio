@@ -1,4 +1,4 @@
-# robots.txt for Prompt Studio
+# robots.txt for pro promptstudio
 User-agent: *
 Allow: /
 Allow: /browse
@@ -12,4 +12,4 @@ Disallow: /account
 Disallow: /cart
 
 # Sitemap location
-Sitemap: https://promptstudio.dev/sitemap.xml
+Sitemap: https://www.propromptstudio.in/sitemap.xml

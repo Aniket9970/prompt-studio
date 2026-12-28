@@ -109,17 +109,17 @@ export const PromptDetailsPage: React.FC = () => {
         '@graph': [
           {
             '@type': 'Product',
-            '@id': `https://promptstudio.dev${promptUrl}#product`,
+            '@id': `https://www.propromptstudio.in${promptUrl}#product`,
             name: prompt.title,
             description: prompt.description,
             category: prompt.category,
-            image: prompt.imageUrl || 'https://promptstudio.dev/og-image.png',
+            image: prompt.imageUrl || 'https://www.propromptstudio.in/og-image.png',
             offers: {
               '@type': 'Offer',
               price: typeof prompt.price === 'number' ? prompt.price.toFixed(2) : '0.00',
               priceCurrency: 'USD',
               availability: 'https://schema.org/InStock',
-              url: `https://promptstudio.dev${promptUrl}`,
+              url: `https://www.propromptstudio.in${promptUrl}`,
             },
             aggregateRating: {
               '@type': 'AggregateRating',
@@ -130,7 +130,7 @@ export const PromptDetailsPage: React.FC = () => {
             },
             brand: {
               '@type': 'Brand',
-              name: prompt.creator?.name || 'Prompt Studio',
+              name: prompt.creator?.name || 'pro promptstudio',
             },
           },
           {
@@ -140,25 +140,25 @@ export const PromptDetailsPage: React.FC = () => {
                 '@type': 'ListItem',
                 position: 1,
                 name: 'Home',
-                item: 'https://promptstudio.dev',
+                item: 'https://www.propromptstudio.in',
               },
               {
                 '@type': 'ListItem',
                 position: 2,
                 name: 'Browse',
-                item: 'https://promptstudio.dev/browse',
+                item: 'https://www.propromptstudio.in/browse',
               },
               {
                 '@type': 'ListItem',
                 position: 3,
                 name: prompt.category,
-                item: `https://promptstudio.dev/browse?category=${encodeURIComponent(prompt.category)}`,
+                item: `https://www.propromptstudio.in/browse?category=${encodeURIComponent(prompt.category)}`,
               },
               {
                 '@type': 'ListItem',
                 position: 4,
                 name: prompt.title,
-                item: `https://promptstudio.dev${promptUrl}`,
+                item: `https://www.propromptstudio.in${promptUrl}`,
               },
             ],
           },
@@ -167,13 +167,13 @@ export const PromptDetailsPage: React.FC = () => {
     : undefined;
 
   return (
-    <div className="bg-[#FFFEFB] pb-28 sm:pb-32">
+    <div className="bg-[#FAF9F6] pb-28 sm:pb-32">
       {prompt && (
         <SEO
           title={`${prompt.title} — AI Prompt Template`}
           description={`${prompt.description} Tested and curated for ${prompt.model || 'AI tools'} by @${prompt.creator.handle}.`}
           canonical={promptUrl}
-          keywords={`${prompt.title}, ${prompt.category} prompt, ${prompt.model} AI prompt, Prompt Studio, AI template`}
+          keywords={`${prompt.title}, ${prompt.category} prompt, ${prompt.model} AI prompt, pro promptstudio, AI template`}
           image={prompt.imageUrl}
           type="product"
           schema={promptSchema}

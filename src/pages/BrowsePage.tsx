@@ -273,20 +273,20 @@ export const BrowsePage: React.FC = () => {
     '@type': 'CollectionPage',
     name: pageTitle,
     description: pageDescription,
-    url: 'https://promptstudio.dev/browse',
+    url: 'https://www.propromptstudio.in/browse',
     mainEntity: {
       '@type': 'ItemList',
       itemListElement: filteredPrompts.slice(0, 10).map((p, idx) => ({
         '@type': 'ListItem',
         position: idx + 1,
         name: p.title,
-        url: `https://promptstudio.dev/prompt/${p.id}`,
+        url: `https://www.propromptstudio.in/prompt/${p.id}`,
       })),
     },
   };
 
   return (
-    <div className="bg-[#FFFEFB] pb-24">
+    <div className="bg-[#FAF9F6] pb-24">
       <SEO
         title={pageTitle}
         description={pageDescription}
