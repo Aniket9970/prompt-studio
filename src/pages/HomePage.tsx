@@ -26,8 +26,8 @@ export const HomePage: React.FC = () => {
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
       />
-      <TrendingSection />
-      <div className="relative bg-canvas">
+      {/* Interactive Catalog FIRST — immediate access for prompt visitors */}
+      <div className="relative bg-canvas border-b border-hairline">
         <CategoryCarousel
           selectedCategory={selectedCategory}
           onSelectCategory={setSelectedCategory}
@@ -38,6 +38,7 @@ export const HomePage: React.FC = () => {
           searchQuery=""
         />
       </div>
+      <TrendingSection />
       <WorkflowSection />
       <PricingSection />
       <GalleryReelSection />

@@ -8,7 +8,6 @@ import {
   Check,
   ChevronDown,
   Share2,
-  ShoppingBag,
   Lock,
   Monitor,
   Tablet,
@@ -26,7 +25,6 @@ import {
 import { usePrompts } from '../context/PromptsContext';
 import { PromptCard } from '../components/PromptCard';
 import { PromptMediaThumbnail } from '../components/PromptMediaThumbnail';
-import { useCart } from '../context/CartContext';
 import { useFavorites } from '../context/FavoritesContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useAuth, useClerk } from '@clerk/react';
@@ -112,7 +110,6 @@ export const PromptDetailsPage: React.FC = () => {
     trackPromptView,
     fetchPromptVideo,
   } = usePrompts();
-  const { addToCart } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { subscription } = useSubscription();
   const { isSignedIn } = useAuth();
@@ -124,7 +121,6 @@ export const PromptDetailsPage: React.FC = () => {
   const [copyMenuOpen, setCopyMenuOpen] = useState(false);
   const [copiedState, setCopiedState] = useState<string | null>(null);
   const [remixText, setRemixText] = useState('');
-  const [addedToCart, setAddedToCart] = useState(false);
   const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [isFullscreenFallback, setIsFullscreenFallback] = useState(false);
@@ -275,12 +271,10 @@ export const PromptDetailsPage: React.FC = () => {
     showToast('Prompt link copied to clipboard');
   };
 
-  const handleAddToCart = () => {
-    addToCart(prompt);
-    setAddedToCart(true);
+  const handleToggleFavFromMenu = () => {
+    toggleFavorite(prompt);
     setCopyMenuOpen(false);
-    showToast('Added to your cart');
-    setTimeout(() => setAddedToCart(false), 1800);
+    showToast(favorited ? 'Removed from favourites' : 'Saved to favourites');
   };
 
   const handleFullscreen = () => {
@@ -671,11 +665,15 @@ export const PromptDetailsPage: React.FC = () => {
                         </button>
                         <button
                           type="button"
-                          onClick={handleAddToCart}
+                          onClick={handleToggleFavFromMenu}
                           className="w-full px-3 py-2.5 rounded-xl text-left font-medium text-ink hover:bg-surface flex items-center gap-2"
                         >
-                          <ShoppingBag className="w-3.5 h-3.5 text-muted" />
-                          <span>{addedToCart ? 'Added to Cart!' : 'Save to Collection'}</span>
+                          <Heart
+                            className={`w-3.5 h-3.5 ${
+                              favorited ? 'fill-rose-500 text-rose-500' : 'text-muted'
+                            }`}
+                          />
+                          <span>{favorited ? 'Remove Favourite' : 'Save to Favourites'}</span>
                         </button>
                       </div>
                     )}

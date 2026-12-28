@@ -7,6 +7,7 @@ import React, {
   useCallback,
 } from 'react';
 import Lenis from 'lenis';
+import { startStudioSound, stopStudioSound } from '../lib/studioAudio';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -14,6 +15,8 @@ interface ThemeContextType {
   theme: ThemeMode;
   setTheme: (mode: ThemeMode) => void;
   toggleTheme: () => void;
+  soundEnabled: boolean;
+  toggleSound: () => void;
   motionPaused: boolean;
   setMotionPaused: (paused: boolean) => void;
   toggleMotionPaused: () => void;
@@ -37,6 +40,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     return 'dark';
   });
+
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
 
   const [motionPaused, setMotionPausedState] = useState<boolean>(() => {
     try {
@@ -115,6 +120,24 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      if (next) {
+        startStudioSound();
+      } else {
+        stopStudioSound();
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopStudioSound();
+    };
+  }, []);
+
   const setMotionPaused = useCallback((paused: boolean) => {
     setMotionPausedState(paused);
   }, []);
@@ -160,6 +183,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         theme,
         setTheme,
         toggleTheme,
+        soundEnabled,
+        toggleSound,
         motionPaused,
         setMotionPaused,
         toggleMotionPaused,

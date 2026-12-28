@@ -1,9 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ShoppingBag,
   Heart,
-  FolderHeart,
   LogOut,
   User,
   ChevronDown,
@@ -12,8 +10,8 @@ import {
   X,
   Sun,
   Moon,
-  Pause,
-  Play,
+  Volume2,
+  VolumeX,
   Search,
   ArrowUpRight,
 } from 'lucide-react';
@@ -27,7 +25,6 @@ import {
   useClerk,
   useUser,
 } from '@clerk/react';
-import { useCart } from '../context/CartContext';
 import { useFavorites } from '../context/FavoritesContext';
 import { useTheme } from '../context/ThemeContext';
 import { usePrompts } from '../context/PromptsContext';
@@ -40,9 +37,8 @@ import { AnimatePresence, motion } from 'motion/react';
 export const Navbar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { cart, orders } = useCart();
   const { favorites } = useFavorites();
-  const { theme, toggleTheme, motionPaused, toggleMotionPaused } = useTheme();
+  const { theme, toggleTheme, soundEnabled, toggleSound } = useTheme();
   const { prompts } = usePrompts();
   const { subscription } = useSubscription();
   const { isSignedIn } = useAuth();
@@ -139,7 +135,7 @@ export const Navbar: React.FC = () => {
   }, [mobileMenuOpen, searchOpen]);
 
   const navLinks = [
-    { label: 'Library', path: '/browse' },
+    { label: 'Catalog', path: '/#featured' },
     { label: 'Previews', path: '/#trending' },
     { label: 'Architecture', path: '/#workflow' },
     { label: 'Pricing', path: '/#pricing' },
@@ -242,35 +238,25 @@ export const Navbar: React.FC = () => {
               {theme === 'light' ? <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
             </button>
 
-            {/* Motion Pause Toggle */}
+            {/* Sound On / Off Toggle (replaces pause motion beside Dark Mode) */}
             <button
               type="button"
-              onClick={toggleMotionPaused}
-              aria-label={motionPaused ? 'Resume motion' : 'Pause ambient motion'}
-              title={motionPaused ? 'Resume ambient motion' : 'Pause ambient motion'}
-              className={`hidden sm:flex w-9 h-9 rounded-full border items-center justify-center transition-standard shrink-0 ${
-                motionPaused
-                  ? 'border-signal bg-signal/10 text-signal'
+              onClick={toggleSound}
+              aria-label={soundEnabled ? 'Mute ambient sound' : 'Turn on ambient sound'}
+              aria-pressed={soundEnabled}
+              title={soundEnabled ? 'Sound On — Click to mute' : 'Sound Off — Play ambient studio audio'}
+              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center transition-standard shrink-0 ${
+                soundEnabled
+                  ? 'border-signal/60 bg-signal/15 text-signal shadow-[0_0_12px_rgba(110,155,255,0.3)]'
                   : 'border-hairline bg-elevated text-muted hover:text-ink hover:bg-surface'
               }`}
             >
-              {motionPaused ? <Play className="w-3.5 h-3.5 ml-0.5" /> : <Pause className="w-3.5 h-3.5" />}
-            </button>
-
-            {/* Cart */}
-            <Link
-              to="/cart"
-              id="nav-cart"
-              aria-label="Shopping Cart"
-              className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-hairline bg-elevated text-ink hover:bg-surface flex items-center justify-center transition-standard shrink-0"
-            >
-              <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              {cart.length > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-signal text-white text-[10px] font-mono font-medium tabular-nums rounded-full flex items-center justify-center border-2 border-canvas">
-                  {cart.length}
-                </span>
+              {soundEnabled ? (
+                <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              ) : (
+                <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               )}
-            </Link>
+            </button>
 
             {/* Desktop Auth Controls */}
             <div className="hidden sm:flex items-center gap-2 ml-1">
@@ -361,25 +347,6 @@ export const Navbar: React.FC = () => {
 
                         <div className="space-y-0.5">
                           <Link
-                            to="/account?tab=orders"
-                            className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-surface transition-colors"
-                          >
-                            <span className="flex items-center gap-2.5">
-                              <ShoppingBag className="w-3.5 h-3.5 text-muted" />
-                              Orders
-                            </span>
-                            <span className="font-mono text-[10px] tabular-nums text-muted">
-                              {orders.length}
-                            </span>
-                          </Link>
-                          <Link
-                            to="/account?tab=collection"
-                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-surface transition-colors"
-                          >
-                            <FolderHeart className="w-3.5 h-3.5 text-muted" />
-                            Your Collection
-                          </Link>
-                          <Link
                             to="/account?tab=favourites"
                             className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-surface transition-colors"
                           >
@@ -392,6 +359,13 @@ export const Navbar: React.FC = () => {
                                 {favorites.length}
                               </span>
                             )}
+                          </Link>
+                          <Link
+                            to="/account?tab=profile"
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-surface transition-colors"
+                          >
+                            <User className="w-3.5 h-3.5 text-muted" />
+                            Account &amp; Plan
                           </Link>
                           {isAdmin && (
                             <Link
@@ -494,15 +468,15 @@ export const Navbar: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={toggleMotionPaused}
+                    onClick={toggleSound}
                     className={`flex-1 h-10 rounded-full border text-xs font-medium flex items-center justify-center gap-2 ${
-                      motionPaused
-                        ? 'border-signal bg-signal/10 text-signal'
+                      soundEnabled
+                        ? 'border-signal/60 bg-signal/15 text-signal'
                         : 'border-hairline bg-surface text-ink'
                     }`}
                   >
-                    {motionPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-                    <span>{motionPaused ? 'Resume Motion' : 'Pause Motion'}</span>
+                    {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                    <span>{soundEnabled ? 'Sound On' : 'Sound Off'}</span>
                   </button>
                 </div>
 
@@ -531,23 +505,8 @@ export const Navbar: React.FC = () => {
 
                 <div className="pt-3 border-t border-hairline space-y-1">
                   <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted px-3 pb-1">
-                    Library &amp; Account
+                    Account
                   </p>
-                  <Link
-                    to="/account?tab=orders"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-ink hover:bg-surface"
-                  >
-                    <span>Orders</span>
-                    <span className="font-mono text-xs tabular-nums text-muted">{orders.length}</span>
-                  </Link>
-                  <Link
-                    to="/account?tab=collection"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink hover:bg-surface"
-                  >
-                    Your Collection
-                  </Link>
                   <Link
                     to="/account?tab=favourites"
                     onClick={() => setMobileMenuOpen(false)}
@@ -555,6 +514,13 @@ export const Navbar: React.FC = () => {
                   >
                     <span>Favourites</span>
                     <span className="font-mono text-xs tabular-nums text-muted">{favorites.length}</span>
+                  </Link>
+                  <Link
+                    to="/account?tab=profile"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink hover:bg-surface"
+                  >
+                    Account &amp; Plan
                   </Link>
                   {isAdmin && (
                     <Link

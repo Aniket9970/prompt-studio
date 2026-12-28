@@ -88,13 +88,18 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link to="/browse" className="text-ink/80 hover:text-ink transition-colors">
-                  All Prompts
+                <Link to="/#featured" className="text-ink/80 hover:text-ink transition-colors">
+                  Catalog
                 </Link>
               </li>
               <li>
                 <Link to="/#trending" className="text-ink/80 hover:text-ink transition-colors">
                   Featured Previews
+                </Link>
+              </li>
+              <li>
+                <Link to="/browse" className="text-ink/80 hover:text-ink transition-colors">
+                  All Prompts
                 </Link>
               </li>
               <li>
@@ -127,7 +132,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/account" className="text-ink/80 hover:text-ink transition-colors">
-                  Account &amp; Orders
+                  Account &amp; Plan
                 </Link>
               </li>
             </ul>
