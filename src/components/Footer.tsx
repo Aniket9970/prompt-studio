@@ -139,7 +139,7 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-[#E4E1D8] flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-[#767B86]">
-          <p>© 2026 pro promptstudio. All rights reserved.</p>
+          <p>© 2026 ProPrompt Studio. All rights reserved.</p>
           <div className="flex gap-6">
             <a href="#status" className="hover:text-[#1A1A18] transition-colors">
               Status

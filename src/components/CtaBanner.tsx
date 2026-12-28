@@ -30,10 +30,14 @@ export const CtaBanner: React.FC = () => {
         >
           <BrandLogo variant="symbol" size="lg" theme="dark" className="mb-6 opacity-95" />
           <h2 className="clash-display text-2xl sm:text-4xl md:text-5xl font-semibold mb-4 sm:mb-6 leading-tight">
-            Start Creating Better with <br className="hidden sm:inline" /> pro promptstudio Today
+            Start Creating Better with <br className="hidden sm:inline" /> ProPrompt{' '}
+            <span className="font-['Instrument_Serif',Georgia,serif] italic font-normal text-[1.12em] tracking-normal">
+              Studio
+            </span>{' '}
+            Today
           </h2>
           <p className="text-[#9FA6B5] text-base sm:text-lg max-w-xl mb-8 sm:mb-10 leading-relaxed px-2">
-            Join serious builders who use pro promptstudio to ship production-grade 3D, interactive, and editorial web experiences without trial and error.
+            Join serious builders who use ProPrompt Studio to ship production-grade 3D, interactive, and editorial web experiences without trial and error.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto items-stretch sm:items-center justify-center max-w-xs sm:max-w-none">

@@ -16,13 +16,14 @@ const SYMBOL_SIZES = {
 
 const WORDMARK_SIZES = {
   sm: 'text-[17px] sm:text-[19px]',
-  md: 'text-[19px] sm:text-[23px]',
+  md: 'text-[18px] sm:text-[22px]',
   lg: 'text-2xl sm:text-3xl',
 } as const;
 
 /**
- * pro promptstudio — Foundry Mark (Concept D)
- * 256x256 integer Swiss grid with SW-NE diagonal symmetry.
+ * ProPrompt Studio — Foundry Mark (Concept D)
+ * 256x256 integer Swiss grid with SW-NE diagonal symmetry,
+ * paired with Option D's editorial Epilogue + italic Instrument Serif wordmark.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'lockup',
@@ -34,8 +35,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   const isDark = theme === 'dark';
   const primaryFill = isDark ? '#F7F6F2' : '#141413';
   const tileFill = isDark ? '#9FA6B5' : '#8E93A0';
-  const proTextClass = isDark ? 'text-[#9FA6B5]' : 'text-[#767B86]';
-  const studioTextClass = isDark ? 'text-[#F7F6F2]' : 'text-[#141413]';
+  const inkClass = isDark ? 'text-[#F7F6F2]' : 'text-[#141413]';
 
   const symbol = (
     <svg
@@ -43,7 +43,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       viewBox="0 0 256 256"
       fill="none"
       role="img"
-      aria-label="pro promptstudio Foundry Mark"
+      aria-label="ProPrompt Studio Foundry Mark"
       className={`${SYMBOL_SIZES[size]} shrink-0 overflow-visible`}
     >
       <g className={animated ? 'pps-mark-settle' : undefined}>
@@ -74,10 +74,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     <span className={`inline-flex items-center gap-2.5 sm:gap-3 select-none ${className}`}>
       {symbol}
       <span
-        className={`pps-wordmark ${WORDMARK_SIZES[size]} leading-none tracking-[-0.03em] whitespace-nowrap`}
+        className={`inline-flex items-baseline gap-[0.22em] font-['Epilogue',sans-serif] font-semibold ${WORDMARK_SIZES[size]} leading-none tracking-[-0.025em] whitespace-nowrap ${inkClass}`}
       >
-        <span className={`font-medium ${proTextClass}`}>pro</span>{' '}
-        <span className={`font-semibold ${studioTextClass}`}>promptstudio</span>
+        <span>ProPrompt</span>
+        <span className="font-['Instrument_Serif',Georgia,serif] italic font-normal text-[1.24em] tracking-normal">
+          Studio
+        </span>
       </span>
     </span>
   );
