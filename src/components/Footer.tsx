@@ -143,7 +143,7 @@ export const Footer: React.FC = () => {
               New Drops
             </h4>
             <p className="text-sm text-muted leading-relaxed mb-4">
-              Get notified when new 3D, WebGL, and scroll-motion prompts and paid plans launch.
+              Get notified when new 3D, WebGL, and scroll-motion prompts are added to the library.
             </p>
             {subscribed ? (
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/10 text-emerald-500 text-xs font-medium">

@@ -19,15 +19,15 @@ export const CtaBanner: React.FC = () => {
           </h2>
 
           <p className="text-muted text-sm sm:text-base max-w-lg leading-relaxed mb-9">
-            Test our open Solaire Atlas Master Prompt free today, inspect every 16:9 build preview, and check back when paid plans open.
+            Start with 1 month of Studio Pro free (no credit card required, then $9/month) to unlock every prompt — or test Solaire Atlas first.
           </p>
 
           <div className="flex items-center justify-center w-full sm:w-auto">
             <Link
-              to="/browse"
+              to="/checkout?plan=pro"
               className="h-11 px-7 rounded-full bg-ink text-canvas text-sm font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 transition-standard w-full sm:w-auto"
             >
-              <span>Explore Library</span>
+              <span>Claim 1 Month Free</span>
               <ArrowUpRight className="w-4 h-4" />
             </Link>
           </div>

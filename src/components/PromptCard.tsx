@@ -64,7 +64,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({ prompt, variant = 'grid'
             <PromptMediaThumbnail prompt={prompt} mode="card" />
           </div>
           <span
-            title="Source code download (Pro — coming soon)"
+            title="Source code download (Pro)"
             className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 border border-white/15 text-white flex items-center justify-center backdrop-blur-sm"
           >
             <Download className="w-3.5 h-3.5" />

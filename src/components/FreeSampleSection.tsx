@@ -58,7 +58,7 @@ export const FreeSampleSection: React.FC = () => {
             </h2>
           </div>
           <p className="text-sm text-muted max-w-md leading-relaxed">
-            Our one open sample prompt so you can inspect the exact format before paid plans launch. Every other build preview stays locked until release.
+            Our one open sample prompt so you can inspect the exact format before starting your free Studio Pro month.
           </p>
         </div>
 

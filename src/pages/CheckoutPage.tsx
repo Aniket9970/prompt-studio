@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CreditCard, Lock, Trash2, Check, ArrowRight, ShieldCheck, User, Clock } from 'lucide-react';
+import { CreditCard, Lock, Trash2, Check, ArrowRight, ShieldCheck, User } from 'lucide-react';
 import { SignInButton, useAuth, useUser } from '@clerk/react';
 import { useCart } from '../context/CartContext';
 import { useSubscription } from '../context/SubscriptionContext';
-import { FREE_SAMPLE_PROMPT_ID } from '../lib/access';
 import { PromptMediaThumbnail } from '../components/PromptMediaThumbnail';
 
 export const CheckoutPage: React.FC = () => {
@@ -51,42 +50,6 @@ export const CheckoutPage: React.FC = () => {
   const effectiveDiscount = isProTrialCheckout ? 9 : discount;
   const effectiveTotal = Math.max(0, effectiveSubtotal - effectiveDiscount);
   const isNoCardRequired = isProTrialCheckout || (!isProPaidStripeCheckout && effectiveTotal === 0);
-
-  if (isProPlanFlow) {
-    return (
-      <main className="min-h-[75vh] bg-canvas text-ink flex items-center justify-center px-4 py-16">
-        <div className="max-w-lg w-full rounded-[20px] bg-elevated border border-hairline p-8 sm:p-10 text-center card-shadow">
-          <div className="w-12 h-12 rounded-2xl bg-surface border border-hairline flex items-center justify-center text-muted mx-auto mb-5">
-            <Clock className="w-5 h-5" />
-          </div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-2">
-            {isLifetimeFlow ? 'Unlimited · $149 One-Time' : 'Studio Pro · $9/Month'}
-          </p>
-          <h1 className="font-display font-medium text-3xl tracking-[-0.03em] text-ink mb-3">
-            Paid plans are coming soon.
-          </h1>
-          <p className="text-sm text-muted leading-relaxed mb-7">
-            We are completing live payment verification so checkout works reliably before accepting orders. Meanwhile, you can explore all 16:9 previews and copy our open Solaire Atlas sample prompt free.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              to={`/prompt/solaire-atlas-world-horizons-3d-gallery--${FREE_SAMPLE_PROMPT_ID}`}
-              className="h-11 px-6 rounded-full bg-ink text-canvas text-sm font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 transition-standard w-full sm:w-auto"
-            >
-              <span>Open Free Sample</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <a
-              href="mailto:contact@propromptstudio.in?subject=Early%20Access%20-%20propromptstudio"
-              className="h-11 px-6 rounded-full border border-hairline bg-transparent text-ink text-sm font-medium inline-flex items-center justify-center hover:bg-surface transition-standard w-full sm:w-auto"
-            >
-              Email for Early Access
-            </a>
-          </div>
-        </div>
-      </main>
-    );
-  }
 
   const trialEndDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', {
     month: 'short',
@@ -200,10 +163,14 @@ export const CheckoutPage: React.FC = () => {
                 </div>
                 <div>
                   <h2 className="font-display font-medium text-xl text-ink mb-1.5">
-                    Sign in to activate your free month
+                    {isLifetimeFlow
+                      ? 'Sign in to complete your Lifetime access'
+                      : 'Sign in to activate your free month'}
                   </h2>
                   <p className="text-sm text-muted leading-relaxed">
-                    No credit card is asked or stored. Log in with your account to unlock 30 days of Studio Pro immediately (renews optionally at $9/month after {trialEndDate}).
+                    {isLifetimeFlow
+                      ? 'Log in with your account so your $149 one-time Unlimited Lifetime purchase is linked permanently to your profile, then continue to secure Dodo Payments Checkout.'
+                      : `No credit card is asked or stored. Log in with your account to unlock 30 days of Studio Pro immediately (renews optionally at $9/month after ${trialEndDate}).`}
                   </p>
                 </div>
                 <SignInButton mode="modal">
@@ -211,7 +178,11 @@ export const CheckoutPage: React.FC = () => {
                     type="button"
                     className="h-12 px-7 rounded-full bg-ink text-canvas text-sm font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 transition-standard"
                   >
-                    <span>Login to Claim 1 Month Free</span>
+                    <span>
+                      {isLifetimeFlow
+                        ? 'Login to Continue · $149'
+                        : 'Login to Claim 1 Month Free'}
+                    </span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </SignInButton>
@@ -297,7 +268,7 @@ export const CheckoutPage: React.FC = () => {
                     <div className="rounded-xl bg-surface border border-hairline p-4 flex items-start gap-3 text-xs text-muted leading-relaxed">
                       <CreditCard className="w-4 h-4 text-signal shrink-0 mt-0.5" />
                       <span>
-                        You will be redirected to secure <strong className="text-ink font-medium">Dodo Payments Checkout</strong> (Cards, Apple Pay, Google Pay &amp; UPI) to activate your $9/month Studio Pro subscription. Cancel anytime in one click.
+                        You will be redirected to secure <strong className="text-ink font-medium">Dodo Payments Checkout</strong> (Cards, Apple Pay, Google Pay &amp; UPI) to complete your {isLifetimeFlow ? '$149 one-time Unlimited Lifetime purchase' : '$9/month Studio Pro subscription'}. Cancel anytime in one click.
                       </span>
                     </div>
                   </div>
@@ -444,7 +415,9 @@ export const CheckoutPage: React.FC = () => {
 
               <div className="space-y-2.5 text-sm pt-4 border-t border-hairline">
                 <div className="flex justify-between">
-                  <span className="text-muted">Monthly Plan</span>
+                  <span className="text-muted">
+                    {isLifetimeFlow ? 'Unlimited Lifetime' : 'Monthly Plan'}
+                  </span>
                   <span className="font-mono text-ink tabular-nums">
                     ${effectiveSubtotal.toFixed(2)}
                   </span>
