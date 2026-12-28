@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useAuth, useUser } from '@clerk/react';
 
 export interface SubscriptionState {
-  plan: 'free' | 'pro_monthly';
+  plan: 'free' | 'pro_monthly' | 'lifetime';
   status: 'free' | 'trialing' | 'active' | 'past_due' | 'canceled' | 'expired';
   hasProAccess: boolean;
   trialEligible: boolean;
@@ -29,7 +29,7 @@ interface SubscriptionContextType {
   actionError: string | null;
   refreshSubscription: () => Promise<void>;
   startFreeTrial: () => Promise<{ ok: boolean; error?: string }>;
-  startStripeCheckout: () => Promise<{ ok: boolean; error?: string }>;
+  startStripeCheckout: (plan?: 'pro' | 'lifetime') => Promise<{ ok: boolean; error?: string }>;
   openBillingPortal: () => Promise<{ ok: boolean; error?: string }>;
 }
 
@@ -161,22 +161,23 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, [isSignedIn, user?.id, getToken]);
 
-  const startStripeCheckout = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
-    setActionError(null);
-    if (!isSignedIn) {
-      return { ok: false, error: 'Please sign in first to subscribe.' };
-    }
+  const startStripeCheckout = useCallback(
+    async (plan: 'pro' | 'lifetime' = 'pro'): Promise<{ ok: boolean; error?: string }> => {
+      setActionError(null);
+      if (!isSignedIn) {
+        return { ok: false, error: 'Please sign in first to continue.' };
+      }
 
-    try {
-      const token = await getToken();
-      const resp = await fetch('/api/billing/checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ action: 'checkout' }),
-      });
+      try {
+        const token = await getToken();
+        const resp = await fetch('/api/billing/checkout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ action: 'checkout', plan }),
+        });
 
       const contentType = resp.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {

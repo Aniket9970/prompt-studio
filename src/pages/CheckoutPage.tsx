@@ -8,7 +8,7 @@ import { PromptMediaThumbnail } from '../components/PromptMediaThumbnail';
 
 export const CheckoutPage: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const planParam = searchParams.get('plan'); // 'pro' | null
+  const planParam = searchParams.get('plan'); // 'pro' | 'lifetime' | null
 
   const { isSignedIn } = useAuth();
   const { user } = useUser();
@@ -42,10 +42,11 @@ export const CheckoutPage: React.FC = () => {
     }
   }, [user, email, fullName]);
 
-  const isProPlanFlow = planParam === 'pro';
-  const isProTrialCheckout = isProPlanFlow && subscription.trialEligible;
-  const isProPaidStripeCheckout = isProPlanFlow && !subscription.trialEligible;
-  const effectiveSubtotal = isProPlanFlow ? 9 : subtotal;
+  const isLifetimeFlow = planParam === 'lifetime';
+  const isProPlanFlow = planParam === 'pro' || isLifetimeFlow;
+  const isProTrialCheckout = planParam === 'pro' && subscription.trialEligible;
+  const isProPaidStripeCheckout = isLifetimeFlow || (planParam === 'pro' && !subscription.trialEligible);
+  const effectiveSubtotal = isLifetimeFlow ? 149 : planParam === 'pro' ? 9 : subtotal;
   const effectiveDiscount = isProTrialCheckout ? 9 : discount;
   const effectiveTotal = Math.max(0, effectiveSubtotal - effectiveDiscount);
   const isNoCardRequired = isProTrialCheckout || (!isProPaidStripeCheckout && effectiveTotal === 0);
@@ -80,7 +81,7 @@ export const CheckoutPage: React.FC = () => {
       }
 
       if (isProPaidStripeCheckout) {
-        const res = await startStripeCheckout();
+        const res = await startStripeCheckout(isLifetimeFlow ? 'lifetime' : 'pro');
         if (!res.ok) {
           setCheckoutError(res.error || 'Could not launch Dodo Payments Checkout.');
         }
@@ -144,7 +145,9 @@ export const CheckoutPage: React.FC = () => {
                   : 'Digital Delivery · Instant Access'}
               </p>
               <h1 className="font-display font-medium text-3xl sm:text-4xl tracking-[-0.035em] text-ink">
-                {isProTrialCheckout
+                {isLifetimeFlow
+                  ? 'Unlock Unlimited Lifetime Access.'
+                  : isProTrialCheckout
                   ? 'Start your free month of Studio Pro.'
                   : effectiveTotal === 0
                   ? 'Claim your prompts instantly.'
@@ -282,7 +285,13 @@ export const CheckoutPage: React.FC = () => {
                   ) : isProPaidStripeCheckout ? (
                     <>
                       <Lock className="w-4 h-4" />
-                      <span>{submitting ? 'Redirecting to Dodo...' : 'Continue to Dodo Payments · $9.00/mo'}</span>
+                      <span>
+                        {submitting
+                          ? 'Redirecting to Dodo...'
+                          : isLifetimeFlow
+                          ? 'Continue to Dodo Payments · $149.00'
+                          : 'Continue to Dodo Payments · $9.00/mo'}
+                      </span>
                     </>
                   ) : effectiveTotal === 0 ? (
                     <>
@@ -314,10 +323,12 @@ export const CheckoutPage: React.FC = () => {
                 <div className="p-4 rounded-xl bg-surface border border-hairline mb-6">
                   <div className="flex items-center justify-between gap-3 mb-1.5">
                     <span className="font-display font-medium text-base text-ink">
-                      Studio Pro Monthly
+                      {isLifetimeFlow ? 'Unlimited Lifetime Access' : 'Studio Pro Monthly'}
                     </span>
                     <div className="flex items-baseline gap-2 font-mono tabular-nums">
-                      {isProTrialCheckout ? (
+                      {isLifetimeFlow ? (
+                        <span className="text-sm font-medium text-ink">$149.00</span>
+                      ) : isProTrialCheckout ? (
                         <>
                           <span className="text-xs text-muted line-through">$9.00</span>
                           <span className="text-sm font-medium text-emerald-500">$0.00</span>
@@ -328,7 +339,9 @@ export const CheckoutPage: React.FC = () => {
                     </div>
                   </div>
                   <p className="font-mono text-[11px] text-muted">
-                    {isProTrialCheckout
+                    {isLifetimeFlow
+                      ? 'One-time payment via Dodo Payments · Forever access'
+                      : isProTrialCheckout
                       ? `First 30 days free · $9/mo after ${trialEndDate}`
                       : 'Recurring $9/month via Dodo Payments · Cancel anytime'}
                   </p>

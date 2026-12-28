@@ -5,25 +5,46 @@ import { checkSameOrigin } from './auth.js';
 
 let cachedDodo: DodoPayments | null = null;
 
+function stripQuotes(val: string): string {
+  return val.trim().replace(/^['"]+|['"]+$/g, '').trim();
+}
+
+export function getDodoEnvironment(): 'live_mode' | 'test_mode' {
+  const normalized = stripQuotes(process.env.DODO_PAYMENTS_ENVIRONMENT || 'live_mode')
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+  if (normalized === 'test' || normalized === 'test_mode' || normalized === 'sandbox') {
+    return 'test_mode';
+  }
+  return 'live_mode';
+}
+
 export function getDodo(): DodoPayments {
   if (cachedDodo) return cachedDodo;
-  const apiKey = (process.env.DODO_PAYMENTS_API_KEY || '').trim();
+  const apiKey = stripQuotes(process.env.DODO_PAYMENTS_API_KEY || '');
   if (!apiKey) {
     throw new Error(
       'Dodo Payments is not configured yet (missing DODO_PAYMENTS_API_KEY environment variable).'
     );
   }
-  const envRaw = (process.env.DODO_PAYMENTS_ENVIRONMENT || 'live_mode').trim();
-  const environment = envRaw === 'test_mode' ? 'test_mode' : 'live_mode';
   cachedDodo = new DodoPayments({
     bearerToken: apiKey,
-    environment,
+    environment: getDodoEnvironment(),
   });
   return cachedDodo;
 }
 
-export function getDodoProProductId(): string {
-  const id = (process.env.DODO_PRO_PRODUCT_ID || '').trim();
+export function getDodoProductId(plan: 'pro' | 'lifetime' = 'pro'): string {
+  if (plan === 'lifetime') {
+    const id = stripQuotes(process.env.DODO_LIFETIME_PRODUCT_ID || '');
+    if (!id) {
+      throw new Error(
+        'Unlimited Lifetime checkout needs DODO_LIFETIME_PRODUCT_ID configured in Vercel.'
+      );
+    }
+    return id;
+  }
+  const id = stripQuotes(process.env.DODO_PRO_PRODUCT_ID || '');
   if (!id) {
     throw new Error(
       'Dodo Payments is not configured yet (missing DODO_PRO_PRODUCT_ID environment variable).'
@@ -33,7 +54,9 @@ export function getDodoProProductId(): string {
 }
 
 export function getSiteBaseUrl(req: VercelRequest): string {
-  const configured = (process.env.SITE_URL || process.env.VITE_SITE_URL || '').trim();
+  const configured = stripQuotes(
+    process.env.PROPROMPT_SITE_URL || process.env.SITE_URL || process.env.VITE_SITE_URL || ''
+  );
   if (configured) return configured.replace(/\/+$/, '');
   const origin = req.headers.origin;
   if (origin && /^https?:\/\//i.test(origin)) {
@@ -85,7 +108,7 @@ export async function authenticateClerkUser(
     }
   }
 
-  const clerkSecretKey = (process.env.CLERK_SECRET_KEY || '').trim();
+  const clerkSecretKey = stripQuotes(process.env.CLERK_SECRET_KEY || '');
   if (!clerkSecretKey) {
     return {
       ok: false,

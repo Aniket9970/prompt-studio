@@ -80,6 +80,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const data = event?.data || {};
     const supabaseAdmin = getSupabaseAdmin();
 
+    if (eventType === 'payment.succeeded' && data.metadata?.plan === 'lifetime') {
+      const userId = String(data.metadata?.clerk_user_id || '').trim();
+      if (userId) {
+        await supabaseAdmin.from('subscriptions').upsert(
+          {
+            user_id: userId,
+            email: data.customer?.email || undefined,
+            plan: 'lifetime',
+            status: 'active',
+            current_period_end: null,
+            cancel_at_period_end: false,
+            stripe_customer_id: data.customer?.customer_id || data.customer_id || null,
+            stripe_subscription_id: data.payment_id || null,
+            stripe_price_id: data.product_cart?.[0]?.product_id || null,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id' }
+        );
+      }
+      return res.status(200).json({ received: true });
+    }
+
     if (eventType.startsWith('subscription.')) {
       const customerId =
         data.customer?.customer_id || data.customer_id || null;
