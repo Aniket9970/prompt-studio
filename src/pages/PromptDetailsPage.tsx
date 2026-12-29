@@ -191,7 +191,8 @@ export const PromptDetailsPage: React.FC = () => {
   if (!prompt) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center bg-canvas px-6 py-20 text-center">
-        <h2 className="font-display text-3xl font-medium text-ink mb-2">Prompt Not Found</h2>
+        <SEO title="Prompt Not Found" noIndex />
+        <h1 className="font-display text-3xl font-medium text-ink mb-2">Prompt Not Found</h1>
         <p className="text-sm text-muted max-w-md mx-auto mb-8">
           This prompt does not exist or has been removed from the studio catalog.
         </p>

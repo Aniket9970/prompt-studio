@@ -75,7 +75,7 @@ export const Hero: React.FC<HeroProps> = ({ selectedCategory, onSelectCategory }
           {/* Left: Clean Editorial Copy, Filter Chips & ONE Primary CTA */}
           <div className="lg:col-span-6">
             <motion.h1
-              initial={{ opacity: 0, y: 14 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
               className="font-display font-medium text-[clamp(2.35rem,5.4vw,4.65rem)] leading-[0.98] tracking-[-0.04em] text-ink mb-5 max-w-[13.5ch]"

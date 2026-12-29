@@ -298,13 +298,16 @@ export const BrowsePage: React.FC = () => {
         title={pageTitle}
         description="Explore verified 3D WebGL, motion, and interactive Master Prompts. Filter by category, format, price, and popularity."
         canonical="/browse"
+        noIndex={Boolean(search.trim())}
       />
 
       {/* Header */}
       <header className="py-10 sm:py-16 border-b border-hairline hero-studio-light">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
           <h1 className="font-display font-medium text-4xl sm:text-6xl tracking-[-0.04em] leading-[0.98] text-ink mb-4">
-            Browse prompts.
+            {selectedCategories.length === 1
+              ? `${selectedCategories[0]} prompts.`
+              : 'Browse prompts.'}
           </h1>
           <p className="text-sm sm:text-base text-muted max-w-xl mb-8">
             Filter every verified single-file 3D, WebGL, hero, and landing page prompt by category, format, and price.

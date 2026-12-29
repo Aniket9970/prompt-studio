@@ -10,6 +10,61 @@ import { CtaBanner } from '../components/CtaBanner';
 import { usePrompts } from '../context/PromptsContext';
 import { SEO } from '../components/SEO';
 
+const HOME_FAQ_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'How does the 1 month free offer work?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Sign in with a free account and claim your 30-day Studio Pro trial instantly — no credit card required. After 30 days, continue at $9/month via Dodo Payments, upgrade to Unlimited Lifetime, or stay on Free Access.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is included in Unlimited Lifetime?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Pay $149 once via Dodo Payments for ongoing access to every current and future 3D, WebGL, and motion prompt in the library, with zero recurring monthly fees and a multi-client agency license.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Which AI builders are these prompts formatted for?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Each prompt is structured as a single-file specification formatted for Claude, Cursor, Codex, Antigravity, Bolt, Lovable, and v0.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is inside each Master Prompt?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Every release follows a 6-section layout: color and typography tokens, viewport bounds, inline GLSL/JS animation engines, motion timing, hosted media references, and a completion checklist.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I use the generated sites for commercial client work?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Both Studio Pro ($9/month) and Unlimited Lifetime ($149 one-time) include a commercial license for client projects.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I cancel anytime once monthly billing starts?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. No card is collected during your free month. Once subscribed at $9/month via Dodo Payments, manage or cancel anytime from your Account page.',
+      },
+    },
+  ],
+};
+
 export const HomePage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const { prompts } = usePrompts();
@@ -17,10 +72,11 @@ export const HomePage: React.FC = () => {
   return (
     <main>
       <SEO
-        title="propromptstudio — Curated 3D, WebGL & Motion Master Prompts"
+        title="propromptstudio — Curated 3D, WebGL & Motion AI Prompts"
         description="Structured single-file 3D, WebGL, and scroll-motion Master Prompts formatted for Claude, Cursor, Codex, Antigravity, Bolt, Lovable, and v0."
         canonical="/"
         keywords="AI Prompts, 3D WebGL Prompts, Motion Website Prompts, Claude Prompts, Cursor Rules, Single-File HTML Prompts, propromptstudio"
+        schema={HOME_FAQ_SCHEMA}
       />
       <Hero
         selectedCategory={selectedCategory}

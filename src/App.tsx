@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { PromptsProvider } from './context/PromptsContext';
@@ -9,12 +10,25 @@ import { Footer } from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
 import { SEO } from './components/SEO';
 import { HomePage } from './pages/HomePage';
-import { BrowsePage } from './pages/BrowsePage';
-import { PromptDetailsPage } from './pages/PromptDetailsPage';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { AccountPage } from './pages/AccountPage';
-import { CreatorPage } from './pages/CreatorPage';
-import { LegalPage } from './pages/LegalPage';
+
+const BrowsePage = lazy(() =>
+  import('./pages/BrowsePage').then((m) => ({ default: m.BrowsePage }))
+);
+const PromptDetailsPage = lazy(() =>
+  import('./pages/PromptDetailsPage').then((m) => ({ default: m.PromptDetailsPage }))
+);
+const CheckoutPage = lazy(() =>
+  import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage }))
+);
+const AccountPage = lazy(() =>
+  import('./pages/AccountPage').then((m) => ({ default: m.AccountPage }))
+);
+const CreatorPage = lazy(() =>
+  import('./pages/CreatorPage').then((m) => ({ default: m.CreatorPage }))
+);
+const LegalPage = lazy(() =>
+  import('./pages/LegalPage').then((m) => ({ default: m.LegalPage }))
+);
 
 function NotFoundPage() {
   return (
@@ -61,20 +75,28 @@ export function App() {
                 <div className="min-h-screen flex flex-col bg-canvas text-ink transition-colors duration-300">
                   <Navbar />
                   <div className="flex-1">
-                    <Routes>
-                      <Route path="/" element={<HomePage />} />
-                      <Route path="/browse" element={<BrowsePage />} />
-                      <Route path="/prompt/:id" element={<PromptDetailsPage />} />
-                      <Route path="/cart" element={<Navigate to="/browse" replace />} />
-                      <Route path="/checkout" element={<CheckoutPage />} />
-                      <Route path="/confirmation" element={<Navigate to="/browse" replace />} />
-                      <Route path="/account" element={<AccountPage />} />
-                      <Route path="/creator" element={<CreatorPage />} />
-                      <Route path="/privacy" element={<LegalPage doc="privacy" />} />
-                      <Route path="/terms" element={<LegalPage doc="terms" />} />
-                      <Route path="/refund" element={<LegalPage doc="refund" />} />
-                      <Route path="*" element={<NotFoundPage />} />
-                    </Routes>
+                    <Suspense
+                      fallback={
+                        <div className="min-h-[60vh] flex items-center justify-center bg-canvas">
+                          <div className="w-7 h-7 border-2 border-ink border-t-transparent rounded-full animate-spin" />
+                        </div>
+                      }
+                    >
+                      <Routes>
+                        <Route path="/" element={<HomePage />} />
+                        <Route path="/browse" element={<BrowsePage />} />
+                        <Route path="/prompt/:id" element={<PromptDetailsPage />} />
+                        <Route path="/cart" element={<Navigate to="/browse" replace />} />
+                        <Route path="/checkout" element={<CheckoutPage />} />
+                        <Route path="/confirmation" element={<Navigate to="/browse" replace />} />
+                        <Route path="/account" element={<AccountPage />} />
+                        <Route path="/creator" element={<CreatorPage />} />
+                        <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+                        <Route path="/terms" element={<LegalPage doc="terms" />} />
+                        <Route path="/refund" element={<LegalPage doc="refund" />} />
+                        <Route path="*" element={<NotFoundPage />} />
+                      </Routes>
+                    </Suspense>
                   </div>
                   <Footer />
                 </div>
