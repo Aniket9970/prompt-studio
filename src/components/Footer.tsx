@@ -177,6 +177,17 @@ export const Footer: React.FC = () => {
 
         <div className="pt-6 border-t border-hairline flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-muted">
           <p>© 2026 propromptstudio · All rights reserved.</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <Link to="/privacy" className="hover:text-ink transition-colors">
+              Privacy
+            </Link>
+            <Link to="/terms" className="hover:text-ink transition-colors">
+              Terms
+            </Link>
+            <Link to="/refund" className="hover:text-ink transition-colors">
+              Refund Policy
+            </Link>
+          </div>
           <p className="font-mono text-[10px] uppercase tracking-[0.14em]">
             Single-file 3D &amp; motion specs
           </p>

@@ -5,6 +5,7 @@ import { SignInButton, useAuth, useUser } from '@clerk/react';
 import { useCart } from '../context/CartContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import { PromptMediaThumbnail } from '../components/PromptMediaThumbnail';
+import { SEO } from '../components/SEO';
 
 export const CheckoutPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -108,6 +109,7 @@ export const CheckoutPage: React.FC = () => {
 
   return (
     <main className="min-h-screen bg-canvas text-ink py-10 sm:py-16">
+      <SEO title="Checkout" canonical="/checkout" noIndex />
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Step Indicator */}
         <div className="flex items-center justify-center mb-10 sm:mb-14">
@@ -267,9 +269,16 @@ export const CheckoutPage: React.FC = () => {
                     </div>
                     <div className="rounded-xl bg-surface border border-hairline p-4 flex items-start gap-3 text-xs text-muted leading-relaxed">
                       <CreditCard className="w-4 h-4 text-signal shrink-0 mt-0.5" />
-                      <span>
-                        You will be redirected to secure <strong className="text-ink font-medium">Dodo Payments Checkout</strong> (Cards, Apple Pay, Google Pay &amp; UPI) to complete your {isLifetimeFlow ? '$149 one-time Unlimited Lifetime purchase' : '$9/month Studio Pro subscription'}. Cancel anytime in one click.
-                      </span>
+                      <div className="space-y-1.5">
+                        <p>
+                          You will be redirected to secure <strong className="text-ink font-medium">Dodo Payments Checkout</strong> (Cards, Apple Pay, Google Pay &amp; UPI) to complete your {isLifetimeFlow ? '$149 one-time Unlimited Lifetime purchase' : '$9/month Studio Pro subscription'}. {isLifetimeFlow ? 'One-time payment — no recurring charges.' : 'Cancel anytime in one click.'}
+                        </p>
+                        {!isLifetimeFlow && (
+                          <p className="text-[11px] text-muted/90">
+                            <strong className="text-ink/90 font-medium">UPI AutoPay (India):</strong> PhonePe/GPay may display NPCI&apos;s standard up to ₹15,000 mandate limit for USD subscriptions — you are only billed <strong className="text-ink/90 font-medium">$9/month</strong> at the live exchange rate.
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -316,7 +325,16 @@ export const CheckoutPage: React.FC = () => {
 
                 <p className="flex items-center justify-center gap-2 text-xs text-muted">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Instant digital access · Cancel anytime</span>
+                  <span>
+                    Instant digital access ·{' '}
+                    <Link to="/terms" className="underline hover:text-ink transition-colors">
+                      Terms
+                    </Link>{' '}
+                    &amp;{' '}
+                    <Link to="/refund" className="underline hover:text-ink transition-colors">
+                      Refund Policy
+                    </Link>
+                  </span>
                 </p>
               </>
             )}

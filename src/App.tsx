@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { PromptsProvider } from './context/PromptsContext';
 import { SubscriptionProvider } from './context/SubscriptionContext';
@@ -7,12 +7,47 @@ import { FavoritesProvider } from './context/FavoritesContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
+import { SEO } from './components/SEO';
 import { HomePage } from './pages/HomePage';
 import { BrowsePage } from './pages/BrowsePage';
 import { PromptDetailsPage } from './pages/PromptDetailsPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { AccountPage } from './pages/AccountPage';
 import { CreatorPage } from './pages/CreatorPage';
+import { LegalPage } from './pages/LegalPage';
+
+function NotFoundPage() {
+  return (
+    <main className="min-h-[70vh] bg-canvas text-ink flex items-center justify-center px-4 py-20">
+      <SEO title="Page Not Found" noIndex />
+      <div className="max-w-md text-center space-y-5">
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+          Error 404
+        </p>
+        <h1 className="font-display font-medium text-3xl sm:text-4xl tracking-[-0.035em] text-ink">
+          Page not found.
+        </h1>
+        <p className="text-sm text-muted leading-relaxed">
+          The page you&apos;re looking for doesn&apos;t exist or may have moved.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <Link
+            to="/browse"
+            className="h-10 px-5 rounded-full bg-ink text-canvas text-xs font-medium inline-flex items-center justify-center hover:opacity-90 transition-standard"
+          >
+            Browse Prompts
+          </Link>
+          <Link
+            to="/"
+            className="h-10 px-5 rounded-full bg-surface border border-hairline text-ink text-xs font-medium inline-flex items-center justify-center hover:border-ink/30 transition-standard"
+          >
+            Back Home
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+}
 
 export function App() {
   return (
@@ -35,6 +70,10 @@ export function App() {
                       <Route path="/confirmation" element={<Navigate to="/browse" replace />} />
                       <Route path="/account" element={<AccountPage />} />
                       <Route path="/creator" element={<CreatorPage />} />
+                      <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+                      <Route path="/terms" element={<LegalPage doc="terms" />} />
+                      <Route path="/refund" element={<LegalPage doc="refund" />} />
+                      <Route path="*" element={<NotFoundPage />} />
                     </Routes>
                   </div>
                   <Footer />

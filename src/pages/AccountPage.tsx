@@ -6,6 +6,7 @@ import { useSubscription } from '../context/SubscriptionContext';
 import { useAuth, useUser, useClerk } from '@clerk/react';
 import { motion } from 'motion/react';
 import { PromptCard } from '../components/PromptCard';
+import { SEO } from '../components/SEO';
 
 type TabType = 'favourites' | 'profile';
 
@@ -16,12 +17,19 @@ export const AccountPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>(initialTab);
 
   const { favorites } = useFavorites();
-  const { subscription, startStripeCheckout, openBillingPortal, actionError } = useSubscription();
+  const {
+    subscription,
+    refreshSubscription,
+    startStripeCheckout,
+    openBillingPortal,
+    actionError,
+  } = useSubscription();
   const [billingBusy, setBillingBusy] = useState(false);
   const { isSignedIn } = useAuth();
   const { user } = useUser();
   const { signOut, openSignIn } = useClerk();
   const navigate = useNavigate();
+  const upgradedParam = searchParams.get('upgraded') === '1';
 
   useEffect(() => {
     const tabFromUrl = searchParams.get('tab');
@@ -29,6 +37,22 @@ export const AccountPage: React.FC = () => {
       setActiveTab(tabFromUrl);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!upgradedParam || !isSignedIn) return;
+    refreshSubscription();
+    if (subscription.hasProAccess) return;
+    const t1 = window.setTimeout(() => {
+      refreshSubscription();
+    }, 2500);
+    const t2 = window.setTimeout(() => {
+      refreshSubscription();
+    }, 6000);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [upgradedParam, isSignedIn, subscription.hasProAccess, refreshSubscription]);
 
   const switchTab = (tab: TabType) => {
     setActiveTab(tab);
@@ -66,6 +90,7 @@ export const AccountPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-canvas text-ink pt-6 sm:pt-8 pb-24 sm:pb-32">
+      <SEO title="Account" canonical="/account" noIndex />
       {/* Top Banner / Account Header */}
       <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12">
         <nav className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted mb-5">
@@ -75,6 +100,19 @@ export const AccountPage: React.FC = () => {
           <ChevronRight className="w-3 h-3" />
           <span className="text-ink">My Account</span>
         </nav>
+
+        {upgradedParam && (
+          <div className="mb-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 flex items-center gap-2.5">
+            <ShieldCheck className="w-4 h-4 shrink-0" />
+            <span>
+              {subscription.hasProAccess
+                ? `Payment confirmed — your ${
+                    subscription.plan === 'lifetime' ? 'Unlimited Lifetime' : 'Studio Pro'
+                  } access is now active.`
+                : 'Payment received — syncing your plan from Dodo Payments...'}
+            </span>
+          </div>
+        )}
 
         <div className="bg-elevated border border-hairline rounded-[28px] p-5 sm:p-8 md:p-10 card-shadow flex flex-col md:flex-row md:items-center justify-between gap-6 sm:gap-8 relative overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 relative z-10">

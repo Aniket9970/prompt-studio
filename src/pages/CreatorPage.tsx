@@ -447,7 +447,7 @@ export const CreatorPage: React.FC = () => {
   if (!isSignedIn) {
     return (
       <div className="min-h-screen bg-[#FFFEFB] flex items-center justify-center px-6 py-20 relative">
-        <SEO title="Creator Studio" description="Prompt Studio Creator Management Portal" canonical="/creator" />
+        <SEO title="Creator Studio" description="Prompt Studio Creator Management Portal" canonical="/creator" noIndex />
         <div className="absolute inset-0 dot-grid opacity-30 pointer-events-none" />
 
         <div className="max-w-md w-full bg-white rounded-3xl border border-[#E8E9F0] p-8 card-shadow relative z-10 text-center">
@@ -616,7 +616,7 @@ export const CreatorPage: React.FC = () => {
   // 5. UNLOCKED CREATOR STUDIO (Authorized Email + Correct Passkey)
   return (
     <div className="min-h-screen bg-[#FFFEFB] pt-6 sm:pt-8 pb-24 sm:pb-32">
-      <SEO title="Creator Studio" description="Prompt Studio Creator Management Portal" canonical="/creator" />
+      <SEO title="Creator Studio" description="Prompt Studio Creator Management Portal" canonical="/creator" noIndex />
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
         
         {/* Top Control Bar */}

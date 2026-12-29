@@ -7,11 +7,13 @@ export interface SEOProps {
   canonical?: string;
   image?: string;
   type?: 'website' | 'article' | 'product';
+  noIndex?: boolean;
   schema?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
 const DEFAULT_TITLE = 'propromptstudio — Curated 3D, WebGL & Motion AI Prompts';
 const DEFAULT_DESCRIPTION = 'Explore structured AI prompts for 3D WebGL, interactive web apps, Claude, Cursor, and Codex. propromptstudio is a curated prompt gallery for builders.';
+const DEFAULT_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 const SITE_URL = 'https://www.propromptstudio.in';
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 
@@ -22,9 +24,14 @@ export const SEO: React.FC<SEOProps> = ({
   canonical,
   image = DEFAULT_IMAGE,
   type = 'website',
+  noIndex = false,
   schema,
 }) => {
-  const fullTitle = title ? `${title} | propromptstudio` : DEFAULT_TITLE;
+  const fullTitle = title
+    ? /propromptstudio/i.test(title)
+      ? title
+      : `${title} | propromptstudio`
+    : DEFAULT_TITLE;
   const canonicalUrl = canonical
     ? (canonical.startsWith('http') ? canonical : `${SITE_URL}${canonical}`)
     : (typeof window !== 'undefined' ? window.location.href : SITE_URL);
@@ -46,6 +53,7 @@ export const SEO: React.FC<SEOProps> = ({
 
     // 2. Standard Meta Tags
     setMetaTag('name', 'description', description);
+    setMetaTag('name', 'robots', noIndex ? 'noindex, nofollow' : DEFAULT_ROBOTS);
     if (keywords) {
       setMetaTag('name', 'keywords', keywords);
     }
@@ -90,7 +98,7 @@ export const SEO: React.FC<SEOProps> = ({
     return () => {
       // Optional cleanup on unmount
     };
-  }, [fullTitle, description, keywords, canonicalUrl, image, type, schema]);
+  }, [fullTitle, description, keywords, canonicalUrl, image, type, noIndex, schema]);
 
   return null;
 };
