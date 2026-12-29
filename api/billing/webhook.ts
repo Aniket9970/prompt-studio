@@ -1,21 +1,8 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Webhook } from 'standardwebhooks';
 import { getSupabaseAdmin } from '../_lib/supabaseAdmin.js';
 
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-};
-
-async function readRawBody(req: VercelRequest): Promise<string> {
-  if (Buffer.isBuffer(req.body)) return req.body.toString('utf8');
-  if (typeof req.body === 'string') return req.body;
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk);
-  }
-  return Buffer.concat(chunks).toString('utf8');
+function stripQuotes(val: string): string {
+  return val.trim().replace(/^['"]+|['"]+$/g, '').trim();
 }
 
 function mapDodoStatus(
@@ -47,23 +34,22 @@ function mapDodoStatus(
   }
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
-  const webhookKey = (process.env.DODO_PAYMENTS_WEBHOOK_KEY || '').trim();
-  const webhookId = String(req.headers['webhook-id'] || '');
-  const webhookTimestamp = String(req.headers['webhook-timestamp'] || '');
-  const webhookSignature = String(req.headers['webhook-signature'] || '');
+export async function POST(request: Request): Promise<Response> {
+  const webhookKey = stripQuotes(process.env.DODO_PAYMENTS_WEBHOOK_KEY || '');
+  const webhookId = request.headers.get('webhook-id') || '';
+  const webhookTimestamp = request.headers.get('webhook-timestamp') || '';
+  const webhookSignature = request.headers.get('webhook-signature') || '';
 
   if (!webhookKey || !webhookId || !webhookTimestamp || !webhookSignature) {
-    return res.status(400).json({ error: 'Missing Dodo Payments webhook signature headers or secret.' });
+    return Response.json(
+      { error: 'Missing Dodo Payments webhook signature headers or secret.' },
+      { status: 400 }
+    );
   }
 
   let event: any;
   try {
-    const rawBody = await readRawBody(req);
+    const rawBody = await request.text();
     const verifier = new Webhook(webhookKey);
     event = verifier.verify(rawBody, {
       'webhook-id': webhookId,
@@ -72,7 +58,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   } catch (err: any) {
     console.error('[billing/webhook] Dodo signature verification failed:', err?.message);
-    return res.status(401).json({ error: 'Invalid webhook signature.' });
+    return Response.json({ error: 'Invalid webhook signature.' }, { status: 401 });
   }
 
   try {
@@ -80,36 +66,46 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const data = event?.data || {};
     const supabaseAdmin = getSupabaseAdmin();
 
-    if (eventType === 'payment.succeeded' && data.metadata?.plan === 'lifetime') {
+    const lifetimeProductId = stripQuotes(process.env.DODO_LIFETIME_PRODUCT_ID || '');
+    const isLifetimePayment =
+      eventType === 'payment.succeeded' &&
+      (data.metadata?.plan === 'lifetime' ||
+        (Boolean(lifetimeProductId) &&
+          Array.isArray(data.product_cart) &&
+          data.product_cart.some((item: any) => item?.product_id === lifetimeProductId)));
+
+    if (isLifetimePayment) {
       const userId = String(data.metadata?.clerk_user_id || '').trim();
-      if (userId) {
-        await supabaseAdmin.from('subscriptions').upsert(
-          {
-            user_id: userId,
-            email: data.customer?.email || undefined,
-            plan: 'lifetime',
-            status: 'active',
-            current_period_end: null,
-            cancel_at_period_end: false,
-            stripe_customer_id: data.customer?.customer_id || data.customer_id || null,
-            stripe_subscription_id: data.payment_id || null,
-            stripe_price_id: data.product_cart?.[0]?.product_id || null,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'user_id' }
-        );
+      if (!userId) {
+        console.warn('[billing/webhook] Missing clerk_user_id on Dodo lifetime payment:', data.payment_id);
+        return Response.json({ received: true, skipped: 'missing_user_id' }, { status: 200 });
       }
-      return res.status(200).json({ received: true });
+
+      const { error: upsertError } = await supabaseAdmin.from('subscriptions').upsert(
+        {
+          user_id: userId,
+          email: data.customer?.email || undefined,
+          plan: 'lifetime',
+          status: 'active',
+          current_period_end: null,
+          cancel_at_period_end: false,
+          stripe_customer_id: data.customer?.customer_id || data.customer_id || null,
+          stripe_subscription_id: data.payment_id || null,
+          stripe_price_id: data.product_cart?.[0]?.product_id || null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' }
+      );
+      if (upsertError) throw upsertError;
+      return Response.json({ received: true }, { status: 200 });
     }
 
     if (eventType.startsWith('subscription.')) {
-      const customerId =
-        data.customer?.customer_id || data.customer_id || null;
+      const customerId = data.customer?.customer_id || data.customer_id || null;
       const subscriptionId = data.subscription_id || null;
       const productId = data.product_id || null;
       const email = data.customer?.email || null;
-      const nextBillingDate =
-        data.next_billing_date || data.current_period_end || null;
+      const nextBillingDate = data.next_billing_date || data.current_period_end || null;
       const cancelAtNext = Boolean(data.cancel_at_next_billing_date);
 
       let userId = String(data.metadata?.clerk_user_id || '').trim();
@@ -125,11 +121,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       if (!userId) {
         console.warn('[billing/webhook] Missing clerk_user_id on Dodo event:', eventType, subscriptionId);
-        return res.status(200).json({ received: true, skipped: 'missing_user_id' });
+        return Response.json({ received: true, skipped: 'missing_user_id' }, { status: 200 });
+      }
+
+      // Never downgrade an active Unlimited Lifetime owner from a stale subscription event
+      const { data: existing } = await supabaseAdmin
+        .from('subscriptions')
+        .select('plan, status')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (existing?.plan === 'lifetime' && existing?.status === 'active') {
+        return Response.json({ received: true, skipped: 'lifetime_preserved' }, { status: 200 });
       }
 
       const status = mapDodoStatus(eventType, data.status);
-      await supabaseAdmin.from('subscriptions').upsert(
+      const { error: upsertError } = await supabaseAdmin.from('subscriptions').upsert(
         {
           user_id: userId,
           email: email || undefined,
@@ -144,11 +151,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         },
         { onConflict: 'user_id' }
       );
+      if (upsertError) throw upsertError;
     }
 
-    return res.status(200).json({ received: true });
+    return Response.json({ received: true }, { status: 200 });
   } catch (err: any) {
     console.error('[billing/webhook] Dodo handler failed:', err?.message || err);
-    return res.status(500).json({ error: err?.message || 'Webhook handler failed.' });
+    return Response.json(
+      { error: err?.message || 'Webhook handler failed.' },
+      { status: 500 }
+    );
   }
 }

@@ -59,8 +59,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       (status === 'trialing' && (trialEndsMs === 0 || trialEndsMs > nowMs)) ||
       (status === 'canceled' && periodEndsMs > nowMs);
 
+    const plan: 'free' | 'pro_monthly' | 'lifetime' = hasProAccess
+      ? row.plan === 'lifetime'
+        ? 'lifetime'
+        : 'pro_monthly'
+      : 'free';
+
     return res.status(200).json({
-      plan: hasProAccess ? 'pro_monthly' : 'free',
+      plan,
       status,
       hasProAccess,
       trialEligible: !row.trial_started_at && !row.stripe_subscription_id,
