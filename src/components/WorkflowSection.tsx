@@ -17,7 +17,7 @@ const WORKFLOW_STEPS = [
     step: '03',
     title: 'Paste into your AI builder',
     detail:
-      'Formatted for Claude, Cursor, Codex, Antigravity, Bolt, Lovable, and v0 so you start from a structured brief.',
+      'Formatted for Claude, Antigravity, and Codex so you start from a structured brief.',
   },
 ];
 

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { categories } from '../data/prompts';
+import { categories } from '../data/categories';
 import { usePrompts } from '../context/PromptsContext';
 
 interface CategoryCarouselProps {

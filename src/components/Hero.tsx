@@ -14,15 +14,12 @@ interface HeroProps {
 
 const STACK_ITEMS = [
   'CLAUDE',
-  'CURSOR',
-  'CODEX',
   'ANTIGRAVITY',
-  'BOLT',
-  'LOVABLE',
-  'V0',
+  'CODEX',
   'THREE.JS',
   'WEBGL',
   'LENIS',
+  'GSAP',
 ];
 
 export const Hero: React.FC<HeroProps> = ({ selectedCategory, onSelectCategory }) => {
@@ -80,7 +77,7 @@ export const Hero: React.FC<HeroProps> = ({ selectedCategory, onSelectCategory }
               transition={{ duration: 0.55, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
               className="font-display font-medium text-[clamp(2.35rem,5.4vw,4.65rem)] leading-[0.98] tracking-[-0.04em] text-ink mb-5 max-w-[13.5ch]"
             >
-              Master prompts that ship like a{' '}
+              3D &amp; motion prompts that ship like a{' '}
               <span className="font-editorial italic font-normal text-[1.16em] text-muted tracking-normal">
                 studio
               </span>
@@ -93,7 +90,7 @@ export const Hero: React.FC<HeroProps> = ({ selectedCategory, onSelectCategory }
               transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
               className="text-[15px] sm:text-base text-muted leading-[1.6] max-w-[44ch] mb-6"
             >
-              Single-file 3D, WebGL, and scroll-motion prompt specs formatted for Claude, Cursor, Codex, Antigravity, Bolt, Lovable, and v0.
+              Single-file 3D, WebGL, and scroll-motion prompt specs formatted for Claude, Antigravity, and Codex.
             </motion.p>
 
             {/* Quick Category Filter Chips (replaces search bar for compact curated catalog) */}

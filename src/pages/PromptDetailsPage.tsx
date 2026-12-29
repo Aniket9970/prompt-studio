@@ -31,9 +31,9 @@ import { useAuth, useClerk } from '@clerk/react';
 import { getSafeMediaUrl, extractPromptId, getPromptUrl, isSafeUrl } from '../lib/utils';
 import { canCopyFullPrompt, isOpenSamplePrompt } from '../lib/access';
 import { SEO } from '../components/SEO';
+import { getCategorySlug } from '../data/categories';
 
 type PreviewDevice = 'video' | 'desktop' | 'tablet' | 'phone';
-type SpecTab = 'prompt' | 'features' | 'use-cases';
 
 const AntigravityLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
   <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
@@ -109,6 +109,7 @@ export const PromptDetailsPage: React.FC = () => {
     trackPromptCopy,
     trackPromptView,
     fetchPromptVideo,
+    fetchPromptTemplateFallback,
   } = usePrompts();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { subscription } = useSubscription();
@@ -116,7 +117,6 @@ export const PromptDetailsPage: React.FC = () => {
   const { openSignIn } = useClerk();
 
   const [device, setDevice] = useState<PreviewDevice>('desktop');
-  const [activeTab, setActiveTab] = useState<SpecTab>('prompt');
   const [infoOpen, setInfoOpen] = useState(false);
   const [copyMenuOpen, setCopyMenuOpen] = useState(false);
   const [copiedState, setCopiedState] = useState<string | null>(null);
@@ -148,8 +148,16 @@ export const PromptDetailsPage: React.FC = () => {
     if (prompt?.id) {
       trackPromptView(prompt.id);
       if (!prompt.previewVideo) fetchPromptVideo(prompt.id);
+      if (!prompt.promptTemplate) fetchPromptTemplateFallback(prompt.id);
     }
-  }, [prompt?.id, prompt?.previewVideo, trackPromptView, fetchPromptVideo]);
+  }, [
+    prompt?.id,
+    prompt?.previewVideo,
+    prompt?.promptTemplate,
+    trackPromptView,
+    fetchPromptVideo,
+    fetchPromptTemplateFallback,
+  ]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -344,27 +352,81 @@ export const PromptDetailsPage: React.FC = () => {
       ? `h-[90%] ${hasTabletMedia ? 'aspect-[3/4]' : 'aspect-[4/3]'} rounded-[18px] border-[4px] border-[#1E1E1C] shadow-xl`
       : 'w-full h-full rounded-none border-0';
 
+  const categorySlug = getCategorySlug(prompt.category);
+  const fullPromptPageUrl = `https://www.propromptstudio.in${promptUrl}`;
+  const breadcrumbItems: Array<Record<string, unknown>> = [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: 'Home',
+      item: 'https://www.propromptstudio.in/',
+    },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: 'Browse',
+      item: 'https://www.propromptstudio.in/browse',
+    },
+  ];
+  if (categorySlug) {
+    breadcrumbItems.push({
+      '@type': 'ListItem',
+      position: 3,
+      name: prompt.category,
+      item: `https://www.propromptstudio.in/category/${categorySlug}`,
+    });
+  }
+  breadcrumbItems.push({
+    '@type': 'ListItem',
+    position: breadcrumbItems.length + 1,
+    name: prompt.title,
+    item: fullPromptPageUrl,
+  });
+
+  const promptOffer = isSample
+    ? {
+        '@type': 'Offer',
+        price: '0.00',
+        priceCurrency: 'USD',
+        availability: 'https://schema.org/InStock',
+        url: fullPromptPageUrl,
+      }
+    : {
+        '@type': 'Offer',
+        price: '9.00',
+        priceCurrency: 'USD',
+        availability: 'https://schema.org/InStock',
+        url: fullPromptPageUrl,
+        description:
+          'Included with Studio Pro ($9/month after 30-day free trial) or Unlimited Lifetime ($149 one-time).',
+        priceSpecification: {
+          '@type': 'UnitPriceSpecification',
+          price: '9.00',
+          priceCurrency: 'USD',
+          billingDuration: 1,
+          unitCode: 'MON',
+        },
+      };
+
   const promptSchema = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'Product',
-        '@id': `https://www.propromptstudio.in${promptUrl}#product`,
+        '@id': `${fullPromptPageUrl}#product`,
         name: prompt.title,
         description: prompt.description,
         category: prompt.category,
         image: safeImage || 'https://www.propromptstudio.in/og-image.png',
-        offers: {
-          '@type': 'Offer',
-          price: isSample ? '0.00' : '9.00',
-          priceCurrency: 'USD',
-          availability: 'https://schema.org/InStock',
-          url: `https://www.propromptstudio.in${promptUrl}`,
-        },
+        offers: promptOffer,
         brand: {
           '@type': 'Brand',
           name: prompt.creator?.name || 'propromptstudio',
         },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: breadcrumbItems,
       },
     ],
   };
@@ -389,6 +451,32 @@ export const PromptDetailsPage: React.FC = () => {
 
       {/* Split Hero Workspace (True 16:9 Stage / Compact Action Card) */}
       <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-12 sm:pb-16">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted mb-5"
+        >
+          <Link to="/" className="hover:text-ink transition-colors">
+            Home
+          </Link>
+          <span>/</span>
+          <Link to="/browse" className="hover:text-ink transition-colors">
+            Browse
+          </Link>
+          {categorySlug && (
+            <>
+              <span>/</span>
+              <Link
+                to={`/category/${categorySlug}`}
+                className="hover:text-ink transition-colors"
+              >
+                {prompt.category}
+              </Link>
+            </>
+          )}
+          <span>/</span>
+          <span className="text-ink truncate max-w-[260px]">{prompt.title}</span>
+        </nav>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* LEFT: True 16:9 (1920x1080) Interactive Preview Stage */}
           <div className="lg:col-span-8">
@@ -526,9 +614,18 @@ export const PromptDetailsPage: React.FC = () => {
               {/* Top Row: Badges + Info Popover */}
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 rounded-full bg-surface border border-hairline text-ink">
-                    {prompt.category}
-                  </span>
+                  {categorySlug ? (
+                    <Link
+                      to={`/category/${categorySlug}`}
+                      className="font-mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 rounded-full bg-surface border border-hairline text-ink hover:border-ink/30 transition-colors"
+                    >
+                      {prompt.category}
+                    </Link>
+                  ) : (
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 rounded-full bg-surface border border-hairline text-ink">
+                      {prompt.category}
+                    </span>
+                  )}
                   <span
                     className={`font-mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 rounded-full tabular-nums ${
                       isSample
@@ -857,32 +954,28 @@ export const PromptDetailsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Below-the-Fold Spec Tabs */}
-      <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
-        <div className="flex items-center gap-1 p-1 rounded-full bg-surface border border-hairline w-fit mb-8 overflow-x-auto max-w-full">
-          {(
-            [
-              { id: 'prompt', label: 'Master Prompt' },
-              { id: 'features', label: 'Architecture & Features' },
-              { id: 'use-cases', label: 'Use Cases' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 sm:px-5 py-2 rounded-full text-xs font-medium transition-standard whitespace-nowrap ${
-                activeTab === tab.id
-                  ? 'bg-elevated text-ink shadow-sm'
-                  : 'text-muted hover:text-ink'
-              }`}
+      {/* Below-the-Fold Spec Sections (always mounted in DOM for crawlability) */}
+      <section className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24 space-y-14">
+        <div className="flex items-center gap-1 p-1 rounded-full bg-surface border border-hairline w-fit overflow-x-auto max-w-full">
+          {[
+            { href: '#spec-prompt', label: 'Master Prompt' },
+            { href: '#spec-features', label: 'Architecture & Features' },
+            { href: '#spec-use-cases', label: 'Use Cases' },
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="px-4 sm:px-5 py-2 rounded-full text-xs font-medium text-muted hover:text-ink hover:bg-elevated transition-standard whitespace-nowrap"
             >
-              {tab.label}
-            </button>
+              {item.label}
+            </a>
           ))}
         </div>
 
-        {activeTab === 'prompt' && (
+        <div id="spec-prompt" className="scroll-mt-24">
+          <h2 className="font-display font-medium text-2xl sm:text-3xl tracking-[-0.03em] text-ink mb-5">
+            Master Prompt
+          </h2>
           <div>
             {isUnlocked ? (
               <div className="rounded-[16px] bg-[#0D0D10] text-[#E4E4E7] border border-hairline overflow-hidden [color-scheme:dark]">
@@ -954,9 +1047,12 @@ export const PromptDetailsPage: React.FC = () => {
               </div>
             )}
           </div>
-        )}
+        </div>
 
-        {activeTab === 'features' && (
+        <div id="spec-features" className="scroll-mt-24">
+          <h2 className="font-display font-medium text-2xl sm:text-3xl tracking-[-0.03em] text-ink mb-5">
+            Architecture &amp; Features
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {(prompt.keyFeatures && prompt.keyFeatures.length > 0
               ? prompt.keyFeatures
@@ -985,16 +1081,19 @@ export const PromptDetailsPage: React.FC = () => {
                 <span className="font-mono text-[10px] text-signal tracking-[0.14em] block mb-4">
                   0{idx + 1}
                 </span>
-                <h4 className="font-display font-medium text-lg text-ink mb-2">
+                <h3 className="font-display font-medium text-lg text-ink mb-2">
                   {feat.title}
-                </h4>
+                </h3>
                 <p className="text-sm text-muted leading-relaxed">{feat.subtitle}</p>
               </div>
             ))}
           </div>
-        )}
+        </div>
 
-        {activeTab === 'use-cases' && (
+        <div id="spec-use-cases" className="scroll-mt-24">
+          <h2 className="font-display font-medium text-2xl sm:text-3xl tracking-[-0.03em] text-ink mb-5">
+            Use Cases &amp; AI Builder Compatibility
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {dynamicUseCases.map(({ icon: Icon, title, body }) => (
               <div
@@ -1004,12 +1103,12 @@ export const PromptDetailsPage: React.FC = () => {
                 <div className="w-10 h-10 rounded-xl bg-surface border border-hairline flex items-center justify-center text-signal mb-4">
                   <Icon className="w-5 h-5" />
                 </div>
-                <h4 className="font-display font-medium text-lg text-ink mb-2">{title}</h4>
+                <h3 className="font-display font-medium text-lg text-ink mb-2">{title}</h3>
                 <p className="text-sm text-muted leading-relaxed">{body}</p>
               </div>
             ))}
           </div>
-        )}
+        </div>
       </section>
 
       {/* Related Studio Builds (3-Column Grid) */}

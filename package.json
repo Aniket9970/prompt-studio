@@ -7,7 +7,7 @@
     "dev": "vite",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "prebuild": "node scripts/generate-sitemap.mjs",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && node scripts/prerender-seo.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -19,7 +19,6 @@
     "@supabase/supabase-js": "^2.109.0",
     "clsx": "^2.1.1",
     "dodopayments": "^2.68.0",
-    "framer-motion": "^14.0.0",
     "lenis": "^1.3.32",
     "lucide-react": "^0.468.0",
     "motion": "^14.0.0",

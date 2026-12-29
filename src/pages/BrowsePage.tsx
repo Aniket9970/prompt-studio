@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   Search,
   SlidersHorizontal,
@@ -14,6 +14,11 @@ import { usePrompts } from '../context/PromptsContext';
 import { PromptCard } from '../components/PromptCard';
 import { motion, AnimatePresence } from 'motion/react';
 import { SEO } from '../components/SEO';
+import {
+  INDEXABLE_CATEGORIES,
+  getCategoryBySlug,
+  getCategorySlug,
+} from '../data/categories';
 
 const PROMPTS_PER_PAGE = 15;
 
@@ -37,10 +42,16 @@ const FILTER_CATEGORIES = [
 ];
 
 export const BrowsePage: React.FC = () => {
+  const { slug: categorySlug } = useParams<{ slug?: string }>();
   const [searchParams] = useSearchParams();
+  const activeCategoryMeta = categorySlug ? getCategoryBySlug(categorySlug) : undefined;
   const { prompts, isLoading, getPromptPopularity } = usePrompts();
   const [search, setSearch] = useState('');
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(() => {
+    if (activeCategoryMeta) return [activeCategoryMeta.name];
+    const categoryParam = searchParams.get('category');
+    return categoryParam ? [categoryParam] : [];
+  });
   const [selectedModels, setSelectedModels] = useState<string[]>([]);
   const [maxPrice, setMaxPrice] = useState<number>(100);
   const [minRating4, setMinRating4] = useState<boolean>(false);
@@ -50,15 +61,22 @@ export const BrowsePage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   useEffect(() => {
-    const categoryParam = searchParams.get('category');
-    if (categoryParam) {
-      setSelectedCategories([categoryParam]);
+    if (categorySlug) {
+      setSelectedCategories(activeCategoryMeta ? [activeCategoryMeta.name] : []);
+    } else {
+      const categoryParam = searchParams.get('category');
+      if (categoryParam) {
+        const matched = getCategoryBySlug(categoryParam);
+        setSelectedCategories([matched ? matched.name : categoryParam]);
+      } else {
+        setSelectedCategories([]);
+      }
     }
     const queryParam = searchParams.get('search') || searchParams.get('q');
     if (queryParam) {
       setSearch(queryParam);
     }
-  }, [searchParams]);
+  }, [categorySlug, activeCategoryMeta, searchParams]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -274,12 +292,122 @@ export const BrowsePage: React.FC = () => {
     </div>
   );
 
-  const pageTitle =
-    selectedCategories.length === 1
-      ? `${selectedCategories[0]} AI Prompts — Library`
-      : search.trim()
-      ? `Search "${search}" — ProPrompt Studio`
-      : 'Browse Master Prompts & Templates';
+  const queryCatParam = searchParams.get('category');
+  const queryCatMeta = queryCatParam ? getCategoryBySlug(queryCatParam) : undefined;
+  const activeCategoryLinks = useMemo(() => {
+    const counts = new Map<string, number>();
+    prompts.forEach((p) => {
+      const slug = getCategorySlug(p.category);
+      if (slug) counts.set(slug, (counts.get(slug) || 0) + 1);
+    });
+    return INDEXABLE_CATEGORIES.filter((c) => (counts.get(c.slug) || 0) > 0).map((c) => ({
+      ...c,
+      itemCount: counts.get(c.slug) || 0,
+    }));
+  }, [prompts]);
+
+  if (categorySlug && !activeCategoryMeta) {
+    return (
+      <main className="min-h-[70vh] bg-canvas text-ink flex items-center justify-center px-4 py-20">
+        <SEO title="Category Not Found" noIndex />
+        <div className="max-w-md text-center space-y-5">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+            Error 404
+          </p>
+          <h1 className="font-display font-medium text-3xl sm:text-4xl tracking-[-0.035em] text-ink">
+            Category not found.
+          </h1>
+          <p className="text-sm text-muted leading-relaxed">
+            That prompt category doesn&apos;t exist. Explore all available categories in the catalog.
+          </p>
+          <Link
+            to="/browse"
+            className="h-10 px-5 rounded-full bg-ink text-canvas text-xs font-medium inline-flex items-center justify-center hover:opacity-90 transition-standard"
+          >
+            Browse All Prompts
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  const canonicalPath = activeCategoryMeta
+    ? `/category/${activeCategoryMeta.slug}`
+    : queryCatMeta
+    ? `/category/${queryCatMeta.slug}`
+    : '/browse';
+
+  const pageTitle = activeCategoryMeta
+    ? activeCategoryMeta.seoTitle
+    : selectedCategories.length === 1
+    ? `${selectedCategories[0]} AI Prompts`
+    : search.trim()
+    ? `Search "${search}"`
+    : 'AI Website Design Prompts & 3D Templates';
+
+  const pageDescription = activeCategoryMeta
+    ? activeCategoryMeta.description
+    : 'Explore AI website design prompts and 3D website templates built for Claude, Antigravity, and Codex. Filter by category, format, and price.';
+
+  const pageHeading = activeCategoryMeta
+    ? activeCategoryMeta.heading
+    : selectedCategories.length === 1
+    ? `${selectedCategories[0]} AI Prompts`
+    : 'AI Website Design Prompts & 3D Templates';
+
+  const pageIntro = activeCategoryMeta
+    ? activeCategoryMeta.intro
+    : 'Verified single-file 3D website templates, WebGL specs, and scroll-animation prompts formatted for Claude, Antigravity, and Codex.';
+
+  const collectionSchema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: pageHeading,
+        description: pageDescription,
+        url: `https://www.propromptstudio.in${canonicalPath}`,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: activeCategoryMeta
+          ? [
+              {
+                '@type': 'ListItem',
+                position: 1,
+                name: 'Home',
+                item: 'https://www.propromptstudio.in/',
+              },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: 'Browse',
+                item: 'https://www.propromptstudio.in/browse',
+              },
+              {
+                '@type': 'ListItem',
+                position: 3,
+                name: activeCategoryMeta.name,
+                item: `https://www.propromptstudio.in/category/${activeCategoryMeta.slug}`,
+              },
+            ]
+          : [
+              {
+                '@type': 'ListItem',
+                position: 1,
+                name: 'Home',
+                item: 'https://www.propromptstudio.in/',
+              },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: 'Browse',
+                item: 'https://www.propromptstudio.in/browse',
+              },
+            ],
+      },
+    ],
+  };
 
   const totalPages = Math.max(1, Math.ceil(filteredPrompts.length / PROMPTS_PER_PAGE));
   const startIndex = (currentPage - 1) * PROMPTS_PER_PAGE;
@@ -296,22 +424,80 @@ export const BrowsePage: React.FC = () => {
     <main className="bg-canvas text-ink pb-24">
       <SEO
         title={pageTitle}
-        description="Explore verified 3D WebGL, motion, and interactive Master Prompts. Filter by category, format, price, and popularity."
-        canonical="/browse"
+        description={pageDescription}
+        canonical={canonicalPath}
         noIndex={Boolean(search.trim())}
+        schema={collectionSchema}
       />
 
       {/* Header */}
       <header className="py-10 sm:py-16 border-b border-hairline hero-studio-light">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted mb-5"
+          >
+            <Link to="/" className="hover:text-ink transition-colors">
+              Home
+            </Link>
+            <span>/</span>
+            {activeCategoryMeta ? (
+              <>
+                <Link to="/browse" className="hover:text-ink transition-colors">
+                  Browse
+                </Link>
+                <span>/</span>
+                <span className="text-ink">{activeCategoryMeta.name}</span>
+              </>
+            ) : (
+              <span className="text-ink">Browse</span>
+            )}
+          </nav>
+
           <h1 className="font-display font-medium text-4xl sm:text-6xl tracking-[-0.04em] leading-[0.98] text-ink mb-4">
-            {selectedCategories.length === 1
-              ? `${selectedCategories[0]} prompts.`
-              : 'Browse prompts.'}
+            {pageHeading}
           </h1>
-          <p className="text-sm sm:text-base text-muted max-w-xl mb-8">
-            Filter every verified single-file 3D, WebGL, hero, and landing page prompt by category, format, and price.
+          <p className="text-sm sm:text-base text-muted max-w-xl mb-6">
+            {pageIntro}
           </p>
+
+          {activeCategoryLinks.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 mb-7 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
+              <Link
+                to="/browse"
+                className={`shrink-0 h-8 px-3.5 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 transition-standard whitespace-nowrap ${
+                  !activeCategoryMeta
+                    ? 'bg-ink text-canvas border-ink'
+                    : 'bg-surface border-hairline text-ink/80 hover:text-ink hover:border-ink/30'
+                }`}
+              >
+                <span>All</span>
+              </Link>
+              {activeCategoryLinks.map((cat) => {
+                const isCurrent = activeCategoryMeta?.slug === cat.slug;
+                return (
+                  <Link
+                    key={cat.slug}
+                    to={`/category/${cat.slug}`}
+                    className={`shrink-0 h-8 px-3.5 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 transition-standard whitespace-nowrap ${
+                      isCurrent
+                        ? 'bg-ink text-canvas border-ink'
+                        : 'bg-surface border-hairline text-ink/80 hover:text-ink hover:border-ink/30'
+                    }`}
+                  >
+                    <span>{cat.name}</span>
+                    <span
+                      className={`font-mono text-[10px] tabular-nums ${
+                        isCurrent ? 'text-canvas/65' : 'text-muted'
+                      }`}
+                    >
+                      {cat.itemCount}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
 
           <div className="flex flex-col sm:flex-row gap-3 items-stretch max-w-2xl">
             <div className="flex-1 flex items-center h-12 px-4 rounded-xl bg-surface border border-hairline focus-within:border-signal transition-colors">

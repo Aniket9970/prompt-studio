@@ -15,7 +15,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Which AI builders are these prompts formatted for?',
-    a: 'Each prompt is structured as a single-file specification formatted for Claude, Cursor, Codex, Antigravity, Bolt, Lovable, and v0.',
+    a: 'Each prompt is structured as a single-file specification formatted for Claude, Antigravity, and Codex.',
   },
   {
     q: 'What is inside each Master Prompt?',

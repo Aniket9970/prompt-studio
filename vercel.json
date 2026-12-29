@@ -1,8 +1,27 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "functions": {
+    "api/render.ts": {
+      "includeFiles": ".vercel-seo/spa-shell.html"
+    }
+  },
   "rewrites": [
     {
+      "source": "/prompt/:slug",
+      "destination": "/api/render?route=prompt&slug=:slug"
+    },
+    {
+      "source": "/category/:slug",
+      "destination": "/api/render?route=category&slug=:slug"
+    },
+    {
+      "source": "/((?:account|checkout|creator|cart|confirmation)(?:/.*)?)",
+      "destination": "/api/render?route=private"
+    },
+    {
       "source": "/((?!api/).*)",
-      "destination": "/index.html"
+      "destination": "/api/render?route=notfound"
     }
   ],
   "headers": [

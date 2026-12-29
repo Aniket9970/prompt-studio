@@ -11,8 +11,8 @@ export interface SEOProps {
   schema?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
-const DEFAULT_TITLE = 'propromptstudio — Curated 3D, WebGL & Motion AI Prompts';
-const DEFAULT_DESCRIPTION = 'Explore structured AI prompts for 3D WebGL, interactive web apps, Claude, Cursor, and Codex. propromptstudio is a curated prompt gallery for builders.';
+const DEFAULT_TITLE = '3D Website & Motion AI Prompts | propromptstudio';
+const DEFAULT_DESCRIPTION = 'Single-file 3D website, WebGL, and scroll-animation AI prompts built for Claude, Antigravity, and Codex. Try free samples or start a 30-day trial.';
 const DEFAULT_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 const SITE_URL = 'https://www.propromptstudio.in';
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
@@ -58,14 +58,19 @@ export const SEO: React.FC<SEOProps> = ({
       setMetaTag('name', 'keywords', keywords);
     }
 
-    // 3. Canonical Link
-    let canonicalTag = document.querySelector('link[rel="canonical"]');
-    if (!canonicalTag) {
-      canonicalTag = document.createElement('link');
-      canonicalTag.setAttribute('rel', 'canonical');
-      document.head.appendChild(canonicalTag);
+    // 3. Canonical Link (omit canonical on noIndex pages when none is explicitly set)
+    const existingCanonical = document.querySelector('link[rel="canonical"]');
+    if (noIndex && !canonical) {
+      if (existingCanonical) existingCanonical.remove();
+    } else {
+      let canonicalTag = existingCanonical;
+      if (!canonicalTag) {
+        canonicalTag = document.createElement('link');
+        canonicalTag.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonicalTag);
+      }
+      canonicalTag.setAttribute('href', canonicalUrl);
     }
-    canonicalTag.setAttribute('href', canonicalUrl);
 
     // 4. Open Graph Tags
     setMetaTag('property', 'og:title', fullTitle);

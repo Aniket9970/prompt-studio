@@ -35,7 +35,7 @@ const HOME_FAQ_SCHEMA = {
       name: 'Which AI builders are these prompts formatted for?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Each prompt is structured as a single-file specification formatted for Claude, Cursor, Codex, Antigravity, Bolt, Lovable, and v0.',
+        text: 'Each prompt is structured as a single-file specification formatted for Claude, Antigravity, and Codex.',
       },
     },
     {
@@ -72,10 +72,9 @@ export const HomePage: React.FC = () => {
   return (
     <main>
       <SEO
-        title="propromptstudio — Curated 3D, WebGL & Motion AI Prompts"
-        description="Structured single-file 3D, WebGL, and scroll-motion Master Prompts formatted for Claude, Cursor, Codex, Antigravity, Bolt, Lovable, and v0."
+        title="3D Website & Motion AI Prompts | propromptstudio"
+        description="Single-file 3D website, WebGL, and scroll-animation AI prompts built for Claude, Antigravity, and Codex. Try free samples or start a 30-day trial."
         canonical="/"
-        keywords="AI Prompts, 3D WebGL Prompts, Motion Website Prompts, Claude Prompts, Cursor Rules, Single-File HTML Prompts, propromptstudio"
         schema={HOME_FAQ_SCHEMA}
       />
       <Hero

@@ -29,6 +29,9 @@ const CreatorPage = lazy(() =>
 const LegalPage = lazy(() =>
   import('./pages/LegalPage').then((m) => ({ default: m.LegalPage }))
 );
+const AgentPromptsPage = lazy(() =>
+  import('./pages/AgentPromptsPage').then((m) => ({ default: m.AgentPromptsPage }))
+);
 
 function NotFoundPage() {
   return (
@@ -85,6 +88,11 @@ export function App() {
                       <Routes>
                         <Route path="/" element={<HomePage />} />
                         <Route path="/browse" element={<BrowsePage />} />
+                        <Route path="/category/:slug" element={<BrowsePage />} />
+                        <Route path="/claude-website-prompts" element={<AgentPromptsPage slug="claude-website-prompts" />} />
+                        <Route path="/antigravity-prompts" element={<AgentPromptsPage slug="antigravity-prompts" />} />
+                        <Route path="/codex-prompts" element={<AgentPromptsPage slug="codex-prompts" />} />
+                        <Route path="/3d-motion-websites" element={<AgentPromptsPage slug="3d-motion-websites" />} />
                         <Route path="/prompt/:id" element={<PromptDetailsPage />} />
                         <Route path="/cart" element={<Navigate to="/browse" replace />} />
                         <Route path="/checkout" element={<CheckoutPage />} />

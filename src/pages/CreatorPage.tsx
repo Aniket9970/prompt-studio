@@ -27,7 +27,8 @@ import {
 } from 'lucide-react';
 import { usePrompts } from '../context/PromptsContext';
 import { uploadMediaToSupabase } from '../lib/supabase';
-import { categories } from '../data/prompts';
+import { categories } from '../data/categories';
+import { getPromptUrl } from '../lib/utils';
 import { PromptCard } from '../components/PromptCard';
 import { PromptItem } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
@@ -1411,7 +1412,7 @@ export const CreatorPage: React.FC = () => {
                               <span>Edit</span>
                             </button>
                             <Link
-                              to={`/prompt/${p.id}`}
+                              to={getPromptUrl(p)}
                               target="_blank"
                               className="p-2 bg-white border border-[#E8E9F0] hover:border-[#8AAAFF] text-[#1A1A18] rounded-lg transition-colors"
                               title="View Prompt Page"

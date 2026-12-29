@@ -107,6 +107,31 @@ export const Footer: React.FC = () => {
                   Gallery Reel
                 </Link>
               </li>
+              <li>
+                <Link to="/category/3d" className="text-ink/80 hover:text-ink transition-colors">
+                  3D &amp; WebGL Prompts
+                </Link>
+              </li>
+              <li>
+                <Link to="/category/hero" className="text-ink/80 hover:text-ink transition-colors">
+                  Hero Prompts
+                </Link>
+              </li>
+              <li>
+                <Link to="/category/landing-page" className="text-ink/80 hover:text-ink transition-colors">
+                  Landing Pages
+                </Link>
+              </li>
+              <li>
+                <Link to="/category/portfolio" className="text-ink/80 hover:text-ink transition-colors">
+                  Portfolio Prompts
+                </Link>
+              </li>
+              <li>
+                <Link to="/category/creative" className="text-ink/80 hover:text-ink transition-colors">
+                  Creative Prompts
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -133,6 +158,26 @@ export const Footer: React.FC = () => {
               <li>
                 <Link to="/account" className="text-ink/80 hover:text-ink transition-colors">
                   Account &amp; Plan
+                </Link>
+              </li>
+              <li>
+                <Link to="/claude-website-prompts" className="text-ink/80 hover:text-ink transition-colors">
+                  Claude Prompts
+                </Link>
+              </li>
+              <li>
+                <Link to="/antigravity-prompts" className="text-ink/80 hover:text-ink transition-colors">
+                  Antigravity Prompts
+                </Link>
+              </li>
+              <li>
+                <Link to="/codex-prompts" className="text-ink/80 hover:text-ink transition-colors">
+                  Codex Prompts
+                </Link>
+              </li>
+              <li>
+                <Link to="/3d-motion-websites" className="text-ink/80 hover:text-ink transition-colors">
+                  3D &amp; Motion Sites
                 </Link>
               </li>
             </ul>

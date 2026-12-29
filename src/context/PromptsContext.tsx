@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@clerk/react';
 import { PromptItem, Creator } from '../types';
-import { promptItems as initialDummyPrompts } from '../data/prompts';
+import { promptMetaItems as initialDummyPrompts } from '../data/promptsMeta';
 import {
   supabase,
   isSupabaseConfigured,
@@ -39,6 +39,7 @@ interface PromptsContextType {
   getPromptById: (id: string) => PromptItem | undefined;
   refreshPrompts: () => Promise<void>;
   fetchPromptVideo: (id: string) => Promise<string | null>;
+  fetchPromptTemplateFallback: (id: string) => Promise<string | null>;
   trackPromptCopy: (id: string) => void;
   trackPromptView: (id: string) => void;
   getPromptPopularity: (prompt: PromptItem) => number;
@@ -507,6 +508,25 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
+  const fetchPromptTemplateFallback = useCallback(async (id: string): Promise<string | null> => {
+    if (!id) return null;
+    try {
+      const mod = await import('../data/prompts');
+      const match = mod.promptItems.find((p) => p.id === id);
+      if (match?.promptTemplate) {
+        setPrompts((prev) =>
+          prev.map((p) =>
+            p.id === id && !p.promptTemplate ? { ...p, promptTemplate: match.promptTemplate } : p
+          )
+        );
+        return match.promptTemplate;
+      }
+    } catch (err) {
+      console.warn('Could not load fallback prompt template:', err);
+    }
+    return null;
+  }, []);
+
   const trackPromptView = useCallback((id: string) => {
     try {
       const key = `ps_views_${id}`;
@@ -560,6 +580,7 @@ export const PromptsProvider: React.FC<{ children: React.ReactNode }> = ({ child
         getPromptById,
         refreshPrompts: fetchPromptsFromSupabase,
         fetchPromptVideo,
+        fetchPromptTemplateFallback,
         trackPromptCopy,
         trackPromptView,
         getPromptPopularity,
