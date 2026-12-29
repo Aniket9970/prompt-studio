@@ -291,3 +291,22 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.increment_prompt_uses(UUID) TO anon, authenticated, service_role;
+
+-- 9. Newsletter Subscribers (Strictly private — service_role only)
+CREATE TABLE IF NOT EXISTS public.newsletter_subscribers (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    source TEXT NOT NULL DEFAULT 'footer',
+    referrer TEXT,
+    user_agent TEXT
+);
+
+ALTER TABLE public.newsletter_subscribers ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Service role can manage newsletter subscribers" ON public.newsletter_subscribers;
+CREATE POLICY "Service role can manage newsletter subscribers"
+    ON public.newsletter_subscribers FOR ALL
+    TO service_role
+    USING (true)
+    WITH CHECK (true);

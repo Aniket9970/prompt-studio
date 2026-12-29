@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Check, ArrowUpRight, ChevronDown } from 'lucide-react';
 import { SignInButton, SignUpButton, useAuth } from '@clerk/react';
 import { useSubscription } from '../context/SubscriptionContext';
+import { trackEvent } from '../lib/analytics';
 
 const FAQ_ITEMS = [
   {
@@ -44,9 +45,11 @@ export const PricingSection: React.FC = () => {
       return;
     }
     if (subscription.trialEligible) {
+      trackEvent('checkout_clicked', { plan: 'pro', source: 'pricing' });
       navigate('/checkout?plan=pro');
       return;
     }
+    trackEvent('checkout_clicked', { plan: 'pro', source: 'pricing' });
     setBusyPlan('pro');
     await startStripeCheckout('pro');
     setBusyPlan(null);
@@ -244,7 +247,10 @@ export const PricingSection: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => navigate('/checkout?plan=lifetime')}
+              onClick={() => {
+                trackEvent('checkout_clicked', { plan: 'lifetime', source: 'pricing' });
+                navigate('/checkout?plan=lifetime');
+              }}
               className="h-11 w-full rounded-full border border-hairline bg-surface text-ink text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-hairline/70 transition-standard"
             >
               <span>Go Unlimited Forever</span>

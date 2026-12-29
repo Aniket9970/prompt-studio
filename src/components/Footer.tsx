@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Instagram, Mail } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
+import { trackEvent } from '../lib/analytics';
 
 const ThreadsIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
   <svg
@@ -24,12 +25,37 @@ const ThreadsIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }
 export const Footer: React.FC = () => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email.trim()) {
+    const trimmed = email.trim();
+    if (!trimmed || submitting) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const resp = await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: trimmed,
+          source: 'footer',
+          referrer: typeof window !== 'undefined' ? window.location.pathname : null,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        setError(data?.error || 'Could not save your email right now. Please try again.');
+        return;
+      }
       setSubscribed(true);
       setEmail('');
+      trackEvent('newsletter_subscribed', { source: 'footer' });
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -196,26 +222,34 @@ export const Footer: React.FC = () => {
                 <span>You&apos;re on the list for new drops.</span>
               </div>
             ) : (
-              <form
-                onSubmit={handleSubmit}
-                className="flex items-center p-1.5 rounded-xl bg-surface border border-hairline focus-within:border-signal transition-colors"
-              >
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@studio.com"
-                  className="flex-1 min-w-0 bg-transparent px-3 text-sm text-ink placeholder:text-muted/70 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  aria-label="Subscribe to new drops"
-                  className="w-8 h-8 rounded-lg bg-ink text-canvas flex items-center justify-center shrink-0 hover:opacity-90 transition-standard"
+              <div className="space-y-2">
+                <form
+                  onSubmit={handleSubmit}
+                  className="flex items-center p-1.5 rounded-xl bg-surface border border-hairline focus-within:border-signal transition-colors"
                 >
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </form>
+                  <input
+                    type="email"
+                    required
+                    disabled={submitting}
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    placeholder="you@studio.com"
+                    className="flex-1 min-w-0 bg-transparent px-3 text-sm text-ink placeholder:text-muted/70 focus:outline-none disabled:opacity-60"
+                  />
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    aria-label="Subscribe to new drops"
+                    className="w-8 h-8 rounded-lg bg-ink text-canvas flex items-center justify-center shrink-0 hover:opacity-90 transition-standard disabled:opacity-60"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </form>
+                {error && <p className="text-xs text-rose-500 px-1">{error}</p>}
+              </div>
             )}
           </div>
         </div>

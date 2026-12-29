@@ -6,6 +6,7 @@ import { useCart } from '../context/CartContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import { PromptMediaThumbnail } from '../components/PromptMediaThumbnail';
 import { SEO } from '../components/SEO';
+import { trackEvent } from '../lib/analytics';
 
 export const CheckoutPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -77,11 +78,16 @@ export const CheckoutPage: React.FC = () => {
           setCheckoutError(res.error || 'Could not activate your free month.');
           return;
         }
+        trackEvent('trial_started', { plan: 'pro_trial' });
         navigate('/account?tab=profile');
         return;
       }
 
       if (isProPaidStripeCheckout) {
+        trackEvent('checkout_clicked', {
+          plan: isLifetimeFlow ? 'lifetime' : 'pro',
+          source: 'checkout',
+        });
         const res = await startStripeCheckout(isLifetimeFlow ? 'lifetime' : 'pro');
         if (!res.ok) {
           setCheckoutError(res.error || 'Could not launch Dodo Payments Checkout.');

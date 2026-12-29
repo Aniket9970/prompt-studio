@@ -32,6 +32,7 @@ import { getSafeMediaUrl, extractPromptId, getPromptUrl, isSafeUrl } from '../li
 import { canCopyFullPrompt, isOpenSamplePrompt } from '../lib/access';
 import { SEO } from '../components/SEO';
 import { getCategorySlug } from '../data/categories';
+import { trackEvent } from '../lib/analytics';
 
 type PreviewDevice = 'video' | 'desktop' | 'tablet' | 'phone';
 
@@ -147,11 +148,13 @@ export const PromptDetailsPage: React.FC = () => {
   useEffect(() => {
     if (prompt?.id) {
       trackPromptView(prompt.id);
+      trackEvent('prompt_viewed', { prompt_id: prompt.id, category: prompt.category });
       if (!prompt.previewVideo) fetchPromptVideo(prompt.id);
       if (!prompt.promptTemplate) fetchPromptTemplateFallback(prompt.id);
     }
   }, [
     prompt?.id,
+    prompt?.category,
     prompt?.previewVideo,
     prompt?.promptTemplate,
     trackPromptView,
@@ -262,6 +265,11 @@ export const PromptDetailsPage: React.FC = () => {
     }
     navigator.clipboard.writeText(text);
     trackPromptCopy(prompt.id);
+    trackEvent('prompt_copied', {
+      prompt_id: prompt.id,
+      tool: label,
+      is_sample: isSample,
+    });
     setCopiedState(label);
     if (toastMsg) showToast(toastMsg);
     setTimeout(() => setCopiedState(null), 2000);

@@ -1,5 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { ThemeProvider } from './context/ThemeContext';
 import { PromptsProvider } from './context/PromptsContext';
 import { SubscriptionProvider } from './context/SubscriptionContext';
@@ -10,6 +12,7 @@ import { Footer } from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
 import { SEO } from './components/SEO';
 import { HomePage } from './pages/HomePage';
+import { initOptionalGA4 } from './lib/analytics';
 
 const BrowsePage = lazy(() =>
   import('./pages/BrowsePage').then((m) => ({ default: m.BrowsePage }))
@@ -67,6 +70,10 @@ function NotFoundPage() {
 }
 
 export function App() {
+  useEffect(() => {
+    initOptionalGA4();
+  }, []);
+
   return (
     <ThemeProvider>
       <PromptsProvider>
@@ -109,6 +116,8 @@ export function App() {
                   <Footer />
                 </div>
               </Router>
+              <Analytics />
+              <SpeedInsights />
             </CartProvider>
           </FavoritesProvider>
         </SubscriptionProvider>
