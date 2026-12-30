@@ -310,3 +310,40 @@ CREATE POLICY "Service role can manage newsletter subscribers"
     TO service_role
     USING (true)
     WITH CHECK (true);
+
+-- ==============================================================================
+-- 11. MCP API Keys Table (Hashed Personal API Keys for Remote MCP Server)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.mcp_api_keys (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    user_id TEXT NOT NULL, -- Clerk User ID
+    name TEXT NOT NULL DEFAULT 'Default Key',
+    key_prefix TEXT NOT NULL, -- Display-only prefix (e.g. pps_live_xxxxxxxx)
+    key_hash TEXT NOT NULL UNIQUE, -- SHA-256 hex digest of full API key
+    last_used_at TIMESTAMP WITH TIME ZONE,
+    request_count BIGINT NOT NULL DEFAULT 0,
+    revoked_at TIMESTAMP WITH TIME ZONE
+);
+
+CREATE INDEX IF NOT EXISTS idx_mcp_api_keys_user_id ON public.mcp_api_keys(user_id);
+CREATE INDEX IF NOT EXISTS idx_mcp_api_keys_key_hash ON public.mcp_api_keys(key_hash);
+
+ALTER TABLE public.mcp_api_keys ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can view their own MCP API keys" ON public.mcp_api_keys;
+CREATE POLICY "Users can view their own MCP API keys"
+    ON public.mcp_api_keys FOR SELECT
+    USING (
+        auth.jwt() ->> 'sub' = user_id
+        OR auth.role() = 'service_role'
+        OR (auth.role() = 'authenticated' AND (auth.uid())::text = user_id)
+    );
+
+DROP POLICY IF EXISTS "Service role manages MCP API keys" ON public.mcp_api_keys;
+CREATE POLICY "Service role manages MCP API keys"
+    ON public.mcp_api_keys FOR ALL
+    TO service_role
+    USING (true)
+    WITH CHECK (true);

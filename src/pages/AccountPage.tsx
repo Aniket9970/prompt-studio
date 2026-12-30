@@ -1,19 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
-import { Heart, LogOut, User, ChevronRight, ShieldCheck } from 'lucide-react';
+import { Heart, LogOut, User, ChevronRight, ShieldCheck, Terminal } from 'lucide-react';
 import { useFavorites } from '../context/FavoritesContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useAuth, useUser, useClerk } from '@clerk/react';
 import { motion } from 'motion/react';
 import { PromptCard } from '../components/PromptCard';
+import { McpAccessPanel } from '../components/McpAccessPanel';
 import { SEO } from '../components/SEO';
 
-type TabType = 'favourites' | 'profile';
+type TabType = 'favourites' | 'profile' | 'mcp';
 
 export const AccountPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
-  const initialTab: TabType = rawTab === 'profile' ? 'profile' : 'favourites';
+  const initialTab: TabType =
+    rawTab === 'profile' ? 'profile' : rawTab === 'mcp' ? 'mcp' : 'favourites';
   const [activeTab, setActiveTab] = useState<TabType>(initialTab);
 
   const { favorites } = useFavorites();
@@ -33,7 +35,7 @@ export const AccountPage: React.FC = () => {
 
   useEffect(() => {
     const tabFromUrl = searchParams.get('tab');
-    if (tabFromUrl === 'profile' || tabFromUrl === 'favourites') {
+    if (tabFromUrl === 'profile' || tabFromUrl === 'favourites' || tabFromUrl === 'mcp') {
       setActiveTab(tabFromUrl);
     }
   }, [searchParams]);
@@ -225,6 +227,19 @@ export const AccountPage: React.FC = () => {
             <User className="w-3.5 h-3.5" />
             <span>Account &amp; Plan</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => switchTab('mcp')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium transition-standard whitespace-nowrap ${
+              activeTab === 'mcp'
+                ? 'bg-elevated text-ink shadow-sm'
+                : 'text-muted hover:text-ink'
+            }`}
+          >
+            <Terminal className="w-3.5 h-3.5" />
+            <span>MCP Access</span>
+          </button>
         </div>
 
         {/* Tab 1: Favourites */}
@@ -410,6 +425,17 @@ export const AccountPage: React.FC = () => {
                 </button>
               </div>
             </div>
+          </motion.div>
+        )}
+
+        {/* Tab 3: MCP Access */}
+        {activeTab === 'mcp' && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+          >
+            <McpAccessPanel />
           </motion.div>
         )}
       </div>

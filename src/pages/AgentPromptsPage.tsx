@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Terminal } from 'lucide-react';
 import { AGENT_PAGES, getAgentPageBySlug } from '../data/agentPages';
 import { usePrompts } from '../context/PromptsContext';
 import { PromptCard } from '../components/PromptCard';
@@ -122,6 +122,13 @@ export const AgentPromptsPage: React.FC<{ slug: string }> = ({ slug }) => {
               className="h-11 px-6 rounded-full bg-surface border border-hairline text-ink text-sm font-medium inline-flex items-center hover:border-ink/30 transition-standard"
             >
               Start 30-Day Free Trial
+            </Link>
+            <Link
+              to="/account?tab=mcp"
+              className="h-11 px-5 rounded-full bg-surface border border-hairline text-ink text-sm font-medium inline-flex items-center gap-2 hover:border-ink/30 transition-standard"
+            >
+              <Terminal className="w-4 h-4 text-signal" />
+              <span>Connect via MCP</span>
             </Link>
           </div>
 
