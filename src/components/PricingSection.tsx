@@ -30,6 +30,10 @@ const FAQ_ITEMS = [
     q: 'Can I cancel anytime once monthly billing starts?',
     a: 'Yes. No card is collected during your free month. Once subscribed at $9/month via Dodo Payments, manage or cancel anytime from your Account page.',
   },
+  {
+    q: 'Can I connect ProPrompt Studio directly inside Cursor, Claude Code, or Antigravity via MCP?',
+    a: 'Yes. Connect our Remote Streamable HTTP MCP server at https://www.propromptstudio.in/api/mcp. Anyone can browse the catalog and pull the open Solaire Atlas sample with no key, while Studio Pro, 30-day Trial, and Unlimited Lifetime members can generate a personal API key to unlock full Master Prompts directly inside their AI agent.',
+  },
 ];
 
 export const PricingSection: React.FC = () => {
@@ -100,6 +104,7 @@ export const PricingSection: React.FC = () => {
             <ul className="space-y-3 text-sm text-ink/85 mb-8 flex-1">
               {[
                 '1 full open sample prompt (Solaire Atlas)',
+                'Public MCP server access (search & open sample)',
                 'All 16:9 video & responsive viewport previews',
                 'Favourites & saved gallery bookmarks',
                 'No credit card required',
@@ -162,6 +167,7 @@ export const PricingSection: React.FC = () => {
             <ul className="space-y-3 text-sm text-ink mb-8 flex-1">
               {[
                 'Full access to every Master Prompt in the library',
+                'Authenticated MCP server for Cursor, Claude & Antigravity',
                 'Full 6-layer prompt specs with media references',
                 'Source code downloads as packages are linked',
                 'Commercial client license included',
@@ -233,6 +239,7 @@ export const PricingSection: React.FC = () => {
             <ul className="space-y-3 text-sm text-ink/85 mb-8 flex-1">
               {[
                 'Everything inside Studio Pro, forever',
+                'Lifetime MCP API access across every future drop',
                 'Zero recurring monthly fees',
                 'All future 3D, WebGL & motion additions',
                 'Multi-client studio & agency license',

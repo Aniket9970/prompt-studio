@@ -79,6 +79,10 @@ const HOME_FAQ_ITEMS = [
     q: 'Can I cancel anytime once monthly billing starts?',
     a: 'Yes. No card is collected during your free month. Once subscribed at $9/month via Dodo Payments, manage or cancel anytime from your Account page.',
   },
+  {
+    q: 'Can I connect ProPrompt Studio directly inside Cursor, Claude Code, or Antigravity via MCP?',
+    a: 'Yes. Connect our Remote Streamable HTTP MCP server at https://www.propromptstudio.in/api/mcp. Anyone can browse the catalog and pull the open Solaire Atlas sample with no key, while Studio Pro, 30-day Trial, and Unlimited Lifetime members can generate a personal API key to unlock full Master Prompts directly inside their AI agent.',
+  },
 ];
 
 function slugify(text) {
@@ -744,6 +748,94 @@ async function run() {
     );
     written += 1;
   }
+
+  // 4b. Dedicated /mcp landing & documentation page
+  const mcpFaqs = [
+    {
+      q: 'Can I try the ProPrompt Studio MCP server for free without an API key?',
+      a: 'Yes. Connect https://www.propromptstudio.in/api/mcp with no headers or API key to search the full catalog, inspect category counts and previews, and pull the complete open Solaire Atlas Master Prompt sample.',
+    },
+    {
+      q: 'Which plans unlock full paid Master Prompts inside MCP?',
+      a: 'Studio Pro ($9/month), active 30-day free trial accounts (no credit card required), and Unlimited Lifetime ($149 one-time) accounts unlock every full Master Prompt template via a personal pps_live_... API key.',
+    },
+    {
+      q: 'Which AI coding clients support this MCP server?',
+      a: 'Any MCP client supporting Remote Streamable HTTP works — including Cursor, Claude Code, Google Antigravity, and VS Code Copilot. No local npm package or server process is required.',
+    },
+    {
+      q: 'How are personal MCP API keys secured?',
+      a: 'Keys are generated from your Clerk-authenticated Account page, shown only once at creation, stored as SHA-256 hashes in Supabase, capped at 5 active keys per account, and revocable instantly at any time.',
+    },
+  ];
+  const mcpSchema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        name: 'ProPrompt Studio MCP Server',
+        applicationCategory: 'DeveloperApplication',
+        operatingSystem: 'Cross-platform',
+        url: `${SITE_URL}/mcp`,
+        description:
+          'Remote Streamable HTTP MCP server for Cursor, Claude Code, and Google Antigravity providing structured 3D, WebGL, and motion Master Prompts.',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'MCP Server', item: `${SITE_URL}/mcp` },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: mcpFaqs.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      },
+    ],
+  };
+  writeHtml(
+    'mcp.html',
+    renderSeoPage(cleanTemplate, {
+      title: 'MCP Server for Cursor, Claude Code & Antigravity',
+      description:
+        'Connect ProPrompt Studio directly to Cursor, Claude Code, and Google Antigravity via Remote Streamable HTTP MCP. Browse free samples or unlock full 3D & WebGL Master Prompts with Studio Pro.',
+      canonical: '/mcp',
+      jsonLd: mcpSchema,
+      rootHtml: shellWrap(
+        `<nav aria-label="Breadcrumb"><a href="/">Home</a> / MCP Server</nav>
+        <h1>Pull Master Prompts directly inside your AI agent.</h1>
+        <p>Connect ${escapeHtml(SITE_URL)}/api/mcp to Cursor, Claude Code, or Google Antigravity via Remote Streamable HTTP MCP — browse 3D, WebGL, and scroll-motion specs without copy-pasting.</p>
+        <section>
+          <h2>Tools, Resources &amp; Prompts</h2>
+          <ul>
+            <li><strong>search_prompts</strong> (Public): Search and filter prompts by keyword, category, model, popularity, or free sample status.</li>
+            <li><strong>list_categories</strong> (Public): List all prompt categories with live counts.</li>
+            <li><strong>get_prompt</strong> (Free Sample / Pro): Fetch full 6-layer Master Prompts for Solaire Atlas or Studio Pro, 30-day Trial, and Unlimited Lifetime API keys.</li>
+            <li><strong>list_favorites</strong> (API Key): Read bookmarked prompts from your account.</li>
+            <li><strong>whoami</strong> (Public / Key): Inspect authentication and unlock status.</li>
+            <li><strong>prompts://catalog</strong> &amp; <strong>prompt://{id}</strong> (Resources) and <strong>use_master_prompt</strong> (MCP Prompt).</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Frequently Asked Questions</h2>
+          ${mcpFaqs
+            .map((f) => `<article><h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p></article>`)
+            .join('')}
+        </section>
+        <p><a href="/account?tab=mcp">Get Personal API Key</a> · <a href="/checkout?plan=pro">Start 30-Day Free Trial</a> · <a href="/browse">Browse Catalog</a></p>`
+      ),
+    })
+  );
+  written += 1;
 
   // 5. Legal pages
   const legalPages = [

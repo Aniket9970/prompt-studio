@@ -62,6 +62,14 @@ const HOME_FAQ_SCHEMA = {
         text: 'Yes. No card is collected during your free month. Once subscribed at $9/month via Dodo Payments, manage or cancel anytime from your Account page.',
       },
     },
+    {
+      '@type': 'Question',
+      name: 'Can I connect ProPrompt Studio directly inside Cursor, Claude Code, or Antigravity via MCP?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Connect our Remote Streamable HTTP MCP server at https://www.propromptstudio.in/api/mcp. Anyone can browse the catalog and pull the open Solaire Atlas sample with no key, while Studio Pro, 30-day Trial, and Unlimited Lifetime members can generate a personal API key to unlock full Master Prompts directly inside their AI agent.',
+      },
+    },
   ],
 };
 

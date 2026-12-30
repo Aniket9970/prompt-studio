@@ -187,6 +187,11 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/mcp" className="text-ink/80 hover:text-ink transition-colors">
+                  MCP Server
+                </Link>
+              </li>
+              <li>
                 <Link to="/claude-website-prompts" className="text-ink/80 hover:text-ink transition-colors">
                   Claude Prompts
                 </Link>

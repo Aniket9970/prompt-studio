@@ -1,4 +1,6 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
+import { Terminal, ArrowUpRight } from 'lucide-react';
 
 const WORKFLOW_STEPS = [
   {
@@ -15,9 +17,9 @@ const WORKFLOW_STEPS = [
   },
   {
     step: '03',
-    title: 'Paste into your AI builder',
+    title: 'Paste or pull via MCP',
     detail:
-      'Formatted for Claude, Antigravity, and Codex so you start from a structured brief.',
+      'Copy into Claude, Antigravity, or Codex — or connect our Remote MCP server to pull Master Prompts directly inside your AI agent.',
   },
 ];
 
@@ -124,6 +126,29 @@ export const WorkflowSection: React.FC = () => {
                 </p>
               </div>
             ))}
+          </div>
+
+          <div className="mt-8 rounded-[16px] border border-hairline bg-elevated px-5 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-surface border border-hairline flex items-center justify-center text-signal shrink-0">
+                <Terminal className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink">
+                  Native Remote MCP
+                </p>
+                <p className="font-mono text-xs text-muted truncate">
+                  https://www.propromptstudio.in/api/mcp
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/mcp"
+              className="shrink-0 self-start sm:self-auto inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-ink hover:text-signal transition-colors"
+            >
+              <span>Connect in 10 seconds</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
           </div>
         </div>
       </div>

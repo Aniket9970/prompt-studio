@@ -14,6 +14,7 @@ import {
   VolumeX,
   Search,
   ArrowUpRight,
+  Terminal,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import {
@@ -138,6 +139,7 @@ export const Navbar: React.FC = () => {
     { label: 'Catalog', path: '/#featured' },
     { label: 'Previews', path: '/#trending' },
     { label: 'Architecture', path: '/#workflow' },
+    { label: 'MCP', path: '/mcp' },
     { label: 'Pricing', path: '/#pricing' },
   ];
 
@@ -367,6 +369,13 @@ export const Navbar: React.FC = () => {
                             <User className="w-3.5 h-3.5 text-muted" />
                             Account &amp; Plan
                           </Link>
+                          <Link
+                            to="/account?tab=mcp"
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-surface transition-colors"
+                          >
+                            <Terminal className="w-3.5 h-3.5 text-signal" />
+                            MCP Access
+                          </Link>
                           {isAdmin && (
                             <Link
                               to="/creator"
@@ -521,6 +530,14 @@ export const Navbar: React.FC = () => {
                     className="block px-3 py-2.5 rounded-xl text-sm font-medium text-ink hover:bg-surface"
                   >
                     Account &amp; Plan
+                  </Link>
+                  <Link
+                    to="/account?tab=mcp"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-ink hover:bg-surface"
+                  >
+                    <Terminal className="w-3.5 h-3.5 text-signal" />
+                    <span>MCP Access</span>
                   </Link>
                   {isAdmin && (
                     <Link

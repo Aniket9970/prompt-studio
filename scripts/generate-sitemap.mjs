@@ -155,6 +155,7 @@ async function generateSitemap() {
   const staticRoutes = [
     { loc: '/', changefreq: 'daily', priority: '1.0', lastmod: STATIC_LASTMOD },
     { loc: '/browse', changefreq: 'daily', priority: '0.9', lastmod: STATIC_LASTMOD },
+    { loc: '/mcp', changefreq: 'weekly', priority: '0.9', lastmod: STATIC_LASTMOD },
     { loc: '/claude-website-prompts', changefreq: 'weekly', priority: '0.9', lastmod: STATIC_LASTMOD },
     { loc: '/antigravity-prompts', changefreq: 'weekly', priority: '0.9', lastmod: STATIC_LASTMOD },
     { loc: '/codex-prompts', changefreq: 'weekly', priority: '0.9', lastmod: STATIC_LASTMOD },
