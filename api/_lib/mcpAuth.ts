@@ -213,21 +213,26 @@ export async function resolveMcpCaller(
     };
   }
 
-  // Non-fatal usage tracking update
-  try {
-    await supabaseAdmin
-      .from('mcp_api_keys')
-      .update({
-        last_used_at: new Date().toISOString(),
-        request_count: Number(keyRow.request_count || 0) + 1,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', keyRow.id);
-  } catch {
-    // Non-fatal: do not block MCP tool execution on telemetry write failure
-  }
+  // Run non-fatal usage telemetry and live subscription check concurrently
+  const updateUsage = async () => {
+    try {
+      await supabaseAdmin
+        .from('mcp_api_keys')
+        .update({
+          last_used_at: new Date().toISOString(),
+          request_count: Number(keyRow.request_count || 0) + 1,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', keyRow.id);
+    } catch {
+      // Non-fatal: do not block MCP tool execution on telemetry write failure
+    }
+  };
 
-  const access = await resolveSubscriptionAccess(supabaseAdmin, String(keyRow.user_id));
+  const [, access] = await Promise.all([
+    updateUsage(),
+    resolveSubscriptionAccess(supabaseAdmin, String(keyRow.user_id)),
+  ]);
 
   return {
     authenticated: true,

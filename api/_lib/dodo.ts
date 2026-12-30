@@ -100,7 +100,8 @@ function parseCookies(cookieHeader: string | undefined): Record<string, string> 
  * Verifies any signed-in Clerk member (for billing, trial activation, and portal access).
  */
 export async function authenticateClerkUser(
-  req: VercelRequest
+  req: VercelRequest,
+  opts: { fetchUserProfile?: boolean } = {}
 ): Promise<ClerkUserAuth | ClerkUserAuthFailure> {
   if (req.method && !['GET', 'HEAD', 'OPTIONS'].includes(req.method.toUpperCase())) {
     if (!checkSameOrigin(req)) {
@@ -140,6 +141,10 @@ export async function authenticateClerkUser(
 
   if (!userId) {
     return { ok: false, status: 401, error: 'Unauthenticated user.' };
+  }
+
+  if (opts.fetchUserProfile === false) {
+    return { ok: true, userId, email: '', fullName: '' };
   }
 
   try {

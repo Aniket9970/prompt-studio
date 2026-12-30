@@ -5,7 +5,6 @@ import { getSupabaseAdmin } from './_lib/supabaseAdmin.js';
 import {
   generateMcpApiKey,
   isMissingTableError,
-  resolveSubscriptionAccess,
 } from './_lib/mcpAuth.js';
 
 const MAX_ACTIVE_KEYS = 5;
@@ -17,14 +16,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const auth = await authenticateClerkUser(req);
+  const auth = await authenticateClerkUser(req, { fetchUserProfile: false });
   if (auth.ok === false) {
     return res.status(auth.status).json({ error: auth.error });
   }
 
   try {
     const supabaseAdmin = getSupabaseAdmin();
-    const access = await resolveSubscriptionAccess(supabaseAdmin, auth.userId);
 
     // LIST active keys
     if (req.method === 'GET') {
@@ -40,7 +38,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           error:
             'MCP API keys table is not initialized yet. Run Section 11 of supabase/schema.sql in Supabase SQL Editor.',
           code: 'TABLE_MISSING',
-          access,
         });
       }
 
@@ -50,7 +47,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       return res.status(200).json({
         keys: keys || [],
-        access,
         maxKeys: MAX_ACTIVE_KEYS,
       });
     }
@@ -76,7 +72,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           error:
             'MCP API keys table is not initialized yet. Run Section 11 of supabase/schema.sql in Supabase SQL Editor.',
           code: 'TABLE_MISSING',
-          access,
         });
       }
 
@@ -111,7 +106,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             error:
               'MCP API keys table is not initialized yet. Run Section 11 of supabase/schema.sql in Supabase SQL Editor.',
             code: 'TABLE_MISSING',
-            access,
           });
         }
         return res.status(500).json({ error: insertErr.message });
@@ -120,7 +114,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(201).json({
         key: inserted,
         rawKey,
-        access,
       });
     }
 
@@ -154,7 +147,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           error:
             'MCP API keys table is not initialized yet. Run Section 11 of supabase/schema.sql in Supabase SQL Editor.',
           code: 'TABLE_MISSING',
-          access,
         });
       }
 
