@@ -90,7 +90,7 @@ export const Hero: React.FC<HeroProps> = ({ selectedCategory, onSelectCategory }
               transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
               className="text-[15px] sm:text-base text-muted leading-[1.6] max-w-[44ch] mb-6"
             >
-              Single-file 3D, WebGL, and scroll-motion prompt specs formatted for Claude, Antigravity, and Codex.
+              Kill AI slop. Ship studio-grade 3D &amp; motion websites.
             </motion.p>
 
             {/* Quick Category Filter Chips (replaces search bar for compact curated catalog) */}

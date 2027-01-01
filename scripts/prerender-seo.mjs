@@ -390,7 +390,7 @@ async function run() {
     jsonLd: homeFaqSchema,
     rootHtml: shellWrap(
       `<h1>3D &amp; motion prompts that ship like a studio.</h1>
-      <p>Single-file 3D, WebGL, and scroll-motion prompt specs formatted for Claude, Antigravity, and Codex.</p>
+      <p>Kill AI slop. Ship studio-grade 3D &amp; motion websites.</p>
       <nav aria-label="AI Agents"><a href="/claude-website-prompts">Claude Prompts</a> · <a href="/antigravity-prompts">Antigravity Prompts</a> · <a href="/codex-prompts">Codex Prompts</a> · <a href="/3d-motion-websites">3D &amp; Motion Sites</a></nav>
       ${categoryNavHtml}
       <section><h2>Featured Master Prompts</h2>${renderPromptLinksList(prompts.slice(0, 12))}<p><a href="/browse">Browse all ${prompts.length} prompts</a></p></section>
